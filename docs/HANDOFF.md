@@ -1,24 +1,20 @@
 # InstaDM for Windows — Active Handoff
 
 1. **Last updated:** 2026-08-03 (UTC-7)
-2. **Phase / milestone / task:** Ship v1.1.0 (UX fixes + upgrade docs)
-3. **Current objective:** Commit, push, tag `v1.1.0`, watch release workflow.
-4. **Repository state:** public `rquader/InstaDM-Windows`, branch `main`.
-5. **Working tree:** v1.1.0 bump + reel silent-cancel, story rings, immersive,
-   Ctrl+,, README/release upgrade directions.
-6. **Files changed:** Core recovery, App settings/UI/Web CSS, tests, README,
-   CHANGELOG, release.yml, csproj Version 1.1.0, HANDOFF.
-7. **Completed since last checkpoint:** Implemented UX plan; Core 254 + guard
-   25 green on macOS.
-8. **Recent commands:** version bump; preparing commit/tag.
-9. **Test/build status:** Core 254 + guard 25 pass locally. Windows App /
-   release zip via `release.yml` on tag push.
-10. **Decisions:** Semver **1.1.0** (features + fix). Upgrade = replace whole
-    unzipped folder; LocalAppData session/settings preserved.
-11. **Privacy/safety status:** unchanged; no new egress.
-12. **Known residual risks:** unsigned SmartScreen; story CSS drift; Ctrl+,
-    may need focus outside WebView2; live Windows reel verify still useful.
-13. **Next action:** commit → push main → tag/push `v1.1.0` → watch release.
-14. **Recovery:** `gh release list --repo rquader/InstaDM-Windows`.
-15. **Next commit boundary:** fix VirtualKey comma compile error; retag v1.1.0.
+2. **Phase / milestone / task:** v1.1.0 shipped
+3. **Current objective:** Done — live Windows smoke-test of reel/story/immersive.
+4. **Repository state:** public `rquader/InstaDM-Windows`, `main` @ `e88e76e`,
+   tag **v1.1.0** Latest.
+5. **Working tree:** clean after release.
+6. **Files changed:** none pending.
+7. **Completed since last checkpoint:** UX fixes; first tag publish failed on
+   `VirtualKey.OemComma`; fixed with `0xBC` cast; retagged; release green.
+8. **Recent commands:** push/tag; `gh run watch` success 30794499311.
+9. **Test/build status:** release CI tests + privacy + publish PASSED.
+10. **Decisions:** v1.1.0; upgrade docs in release notes + README + repo About.
+11. **Privacy/safety status:** unchanged.
+12. **Known residual risks:** unsigned SmartScreen; story CSS drift.
+13. **Next action:** optional Windows live verify; M10.4 / M11 when ready.
+14. **Recovery:** https://github.com/rquader/InstaDM-Windows/releases/tag/v1.1.0
+15. **Next commit boundary:** n/a.
 16. **Handoff synchronization status:** sync after this write.
