@@ -109,7 +109,7 @@ public sealed partial class InstagramWebViewHost : UserControl
         var cosmeticCss = await File.ReadAllTextAsync(
             Path.Combine(AppContext.BaseDirectory, "Web", "cosmetic-shell.css"));
         var cosmeticJs =
-            "(function(){var s=document.createElement('style');s.textContent=" +
+            "(function(){var s=document.createElement('style');s.id='instadm-cosmetic';s.textContent=" +
             System.Text.Json.JsonSerializer.Serialize(cosmeticCss) +
             ";document.documentElement.appendChild(s);})();";
         await core.AddScriptToExecuteOnDocumentCreatedAsync(cosmeticJs);
@@ -221,6 +221,10 @@ public sealed partial class InstagramWebViewHost : UserControl
         }
 
         ApplyRecovery(sender, _recovery.OnMainDocumentCommitted(sender.Source));
+
+        // Story-ring cosmetics are settings-driven and must survive SPA
+        // document swaps; re-apply after each successful commit.
+        _ = ApplyStoryBlockCssAsync(App.Current.Settings.BlockStoriesInDm);
     }
 
     /// <summary>Invariant: disallowed top-level navigations are cancelled
@@ -378,6 +382,33 @@ public sealed partial class InstagramWebViewHost : UserControl
     public void NavigateToFollowRequests()
     {
         WebView.CoreWebView2?.Navigate(NavigationPolicy.FollowRequestsUrl);
+    }
+
+    /// <summary>Applies or removes the story-ring cosmetic stylesheet on the
+    /// current document. Document-created injection still covers the next
+    /// full navigation; this covers live toggles without a reload.</summary>
+    public async Task ApplyStoryBlockCssAsync(bool enabled)
+    {
+        var core = WebView.CoreWebView2;
+        if (core is null)
+        {
+            return;
+        }
+
+        if (!enabled)
+        {
+            await core.ExecuteScriptAsync(
+                "(()=>{var n=document.getElementById('instadm-story-block');if(n)n.remove();})();");
+            return;
+        }
+
+        var storyCss = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Web", "cosmetic-story-block.css"));
+        var js =
+            "(()=>{var id='instadm-story-block';var n=document.getElementById(id);" +
+            "if(!n){n=document.createElement('style');n.id=id;document.documentElement.appendChild(n);}" +
+            "n.textContent=" + System.Text.Json.JsonSerializer.Serialize(storyCss) + ";})();";
+        await core.ExecuteScriptAsync(js);
     }
 
     /// <summary>Clears all Instagram data in the dedicated profile: cookies,

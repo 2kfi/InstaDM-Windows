@@ -23,6 +23,8 @@ public sealed class LocalSettingsStoreTests
         Assert.AreEqual(30, settings.PollIntervalSeconds);
         Assert.IsFalse(settings.FollowRequestsEnabled);
         Assert.IsFalse(settings.OpenLinksInExternalBrowser);
+        Assert.IsTrue(settings.BlockStoriesInDm);
+        Assert.IsFalse(settings.ImmersiveChrome);
     }
 
     [TestMethod]
@@ -37,6 +39,8 @@ public sealed class LocalSettingsStoreTests
             PollIntervalSeconds = 120,
             FollowRequestsEnabled = true,
             OpenLinksInExternalBrowser = false,
+            BlockStoriesInDm = false,
+            ImmersiveChrome = true,
         };
         store.Save(settings);
 
@@ -46,6 +50,8 @@ public sealed class LocalSettingsStoreTests
         Assert.AreEqual(120, loaded.PollIntervalSeconds);
         Assert.IsTrue(loaded.FollowRequestsEnabled);
         Assert.IsFalse(loaded.OpenLinksInExternalBrowser);
+        Assert.IsFalse(loaded.BlockStoriesInDm);
+        Assert.IsTrue(loaded.ImmersiveChrome);
     }
 
     [TestMethod]

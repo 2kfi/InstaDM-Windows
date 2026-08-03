@@ -61,6 +61,29 @@
                 Opacity="0.75" />
 
             <ToggleSwitch
+                x:Name="blockStoriesToggle"
+                Header="Block story rings in DMs"
+                OffContent="Show rings"
+                OnContent="Blocked"
+                Toggled="OnBlockStoriesToggled" />
+            <TextBlock
+                Text="Hides glowing story affordances on DM avatars. Story URLs stay blocked either way. Cosmetic only — Instagram may drift."
+                TextWrapping="Wrap"
+                Opacity="0.75" />
+
+            <TextBlock Text="Window" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
+            <ToggleSwitch
+                x:Name="immersiveToggle"
+                Header="Immersive (fullscreen)"
+                OffContent="Windowed"
+                OnContent="Fullscreen"
+                Toggled="OnImmersiveToggled" />
+            <TextBlock
+                Text="Fullscreen hides the Windows title bar and covers the taskbar while InstaDM is focused. Exit with F11 or this toggle. The system taskbar cannot be removed in windowed mode."
+                TextWrapping="Wrap"
+                Opacity="0.75" />
+
+            <ToggleSwitch
                 x:Name="externalLinksToggle"
                 Header="Open non-Instagram links in the system browser (not yet active)"
                 OffContent="Block (default)"
@@ -68,7 +91,7 @@
                 IsEnabled="False"
                 Toggled="OnExternalLinksToggled" />
             <TextBlock
-                Text="External-browser handoff is disabled until it can open a bare URL with no cookies, headers, or referrer."
+                Text="External-browser handoff is disabled until it can open a bare URL with no cookies, headers, or referrer. Open Settings anytime with Ctrl+, ."
                 TextWrapping="Wrap"
                 Opacity="0.75" />
 

@@ -126,8 +126,11 @@ public sealed class NavigationRecoveryCoordinator
         }
 
         // Blocked path. Background/prefetch/redirect hops: cancel only —
-        // never rebound (heal-thrash H1). Explicit user escapes rebound.
-        if (initiator != NavigationInitiator.UserActivated)
+        // never rebound (heal-thrash H1). Shared media / stories from DMs
+        // also cancel silently — rebound Navigate() reloads the thread and
+        // snaps scroll to the bottom (docs/SOURCE_BEHAVIOR.md B7).
+        if (initiator != NavigationInitiator.UserActivated
+            || IsSharedMediaOrStoriesEscape(surface))
         {
             return RecoveryDecision.CancelSilent(surface);
         }
@@ -166,6 +169,15 @@ public sealed class NavigationRecoveryCoordinator
 
         return RecoveryDecision.Allow(surface);
     }
+
+    /// <summary>Reels/posts/IGTV/stories activations. A rebound Navigate() of
+    /// the last DM URL full-reloads the thread and snaps scroll; cancel only
+    /// (same as a guard block). Durable commits still rebound via
+    /// <see cref="OnMainDocumentCommitted"/>.</summary>
+    private static bool IsSharedMediaOrStoriesEscape(InstagramSurface surface) =>
+        surface is InstagramSurface.Reels
+            or InstagramSurface.Post
+            or InstagramSurface.Stories;
 
     /// <summary>Guard reported a blocked SPA transition. The page never left
     /// the DM document, so no rebound — keep last-valid as-is.</summary>

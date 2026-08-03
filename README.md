@@ -36,8 +36,7 @@ itself shows them there.
 1. Download **`InstaDM-win-x64.zip`** from the
    [**latest release**](https://github.com/rquader/InstaDM-Windows/releases/latest).
 2. Unzip the folder somewhere convenient (for example
-   `%LOCALAPPDATA%\Programs\InstaDM`). Replace the previous folder if you
-   are upgrading.
+   `%LOCALAPPDATA%\Programs\InstaDM`).
 3. Run **`InstaDM.exe`**.
 4. **First launch only:** Windows SmartScreen may warn because the build is
    **unsigned**. Choose **More info** → **Run anyway**.
@@ -46,6 +45,23 @@ itself shows them there.
 
 There is no installer and no auto-updater — download a newer release zip when
 you want to update.
+
+### Upgrading from a previous version
+
+Settings and your Instagram login live under `%LOCALAPPDATA%\InstaDM\` and
+are **not** inside the unzipped app folder. Replacing the app does not wipe
+them.
+
+1. Quit InstaDM completely (close the window — there is no tray icon).
+2. Download the new **`InstaDM-win-x64.zip`** from
+   [Releases](https://github.com/rquader/InstaDM-Windows/releases/latest).
+3. Delete or rename your old unzipped app folder (the one that contains
+   `InstaDM.exe`).
+4. Unzip the new zip into the same place (or any new folder).
+5. Run the new **`InstaDM.exe`**.
+
+Do **not** copy files from an old build into a new build folder — always
+replace the whole folder with the fresh zip contents.
 
 ## Features
 
@@ -56,10 +72,15 @@ you want to update.
 - **Allowed-surfaces toggle** (opt-in): Follow Requests in Settings (off by
   default; applies the next time the app starts). Shared Posts navigation
   remains unavailable in this preview.
+- **Block story rings in DMs** (default on): cosmetic hide of glowing story
+  affordances on DM avatars; `/stories` URLs stay blocked either way.
+- **Immersive fullscreen** (optional): covers the Windows title bar and
+  taskbar while focused (F11 or Settings). Windowed mode cannot remove the
+  OS taskbar.
 - **Appearance**: Sage accent on native chrome. System / Light / Dark for
   the Windows shell only — Instagram's page keeps its own theme.
-- **Settings**: local-only preferences; Clear Instagram data and sign out;
-  Reset app settings.
+- **Settings**: local-only preferences (`Ctrl+,`); Clear Instagram data and
+  sign out; Reset app settings.
 - **No background process**: closing the window fully quits the app.
 
 ### Intentional quirks
@@ -71,12 +92,13 @@ you want to update.
 
 ## Configuration
 
-Open **Settings** in the left navigation:
+Open **Settings** in the left navigation (or press `Ctrl+,`):
 
 - **Appearance**: System / Light / Dark (native chrome).
 - **Notifications**: Off / Taskbar indicator / Generic banner — levels are
   stored now; WinUI toast/taskbar host wiring is still completing.
-- **Surfaces**: Follow Requests opt-in.
+- **Surfaces**: Follow Requests opt-in; block story rings in DMs (default on).
+- **Window**: Immersive fullscreen (optional; also F11).
 - **Data**: clear this app's Instagram profile, or reset app settings.
 
 All settings are stored under `%LOCALAPPDATA%\InstaDM\` on your machine and

@@ -129,15 +129,95 @@ public sealed class NavigationRecoveryCoordinatorTests
         Assert.AreEqual(RecoveryActionKind.CancelAndRebound, first.Action);
 
         var second = c.OnNavigationStarting(
-            "https://www.instagram.com/reels/",
+            "https://www.instagram.com/explore/",
             NavigationInitiator.UserActivated);
         Assert.AreEqual(RecoveryActionKind.CancelSilent, second.Action);
 
         clock.Advance(NavigationRecoveryCoordinator.BounceCooldown);
         var third = c.OnNavigationStarting(
-            "https://www.instagram.com/reels/",
+            "https://www.instagram.com/explore/",
             NavigationInitiator.UserActivated);
         Assert.AreEqual(RecoveryActionKind.CancelAndRebound, third.Action);
+    }
+
+    [TestMethod]
+    public void UserActivatedReel_WhenSettledOnDm_CancelsSilently_NoRebound()
+    {
+        var (c, _) = Create();
+        c.OnMainDocumentCommitted("https://www.instagram.com/direct/t/THREAD1/");
+
+        var decision = c.OnNavigationStarting(
+            "https://www.instagram.com/reel/Cabc123/",
+            NavigationInitiator.UserActivated);
+        Assert.AreEqual(RecoveryActionKind.CancelSilent, decision.Action);
+        Assert.IsNull(decision.ReboundUrl);
+        Assert.AreEqual(InstagramSurface.Reels, decision.Surface);
+        Assert.AreEqual("https://www.instagram.com/direct/t/THREAD1/", c.LastValidDmUrl);
+    }
+
+    [TestMethod]
+    public void UserActivatedPost_WhenSettledOnDm_CancelsSilently_NoRebound()
+    {
+        var (c, _) = Create();
+        c.OnMainDocumentCommitted("https://www.instagram.com/direct/t/THREAD1/");
+
+        var decision = c.OnNavigationStarting(
+            "https://www.instagram.com/p/C1/",
+            NavigationInitiator.UserActivated);
+        Assert.AreEqual(RecoveryActionKind.CancelSilent, decision.Action);
+        Assert.IsNull(decision.ReboundUrl);
+        Assert.AreEqual(InstagramSurface.Post, decision.Surface);
+    }
+
+    [TestMethod]
+    public void UserActivatedTv_WhenSettledOnDm_CancelsSilently_NoRebound()
+    {
+        var (c, _) = Create();
+        c.OnMainDocumentCommitted("https://www.instagram.com/direct/inbox/");
+
+        var decision = c.OnNavigationStarting(
+            "https://www.instagram.com/tv/C1/",
+            NavigationInitiator.UserActivated);
+        Assert.AreEqual(RecoveryActionKind.CancelSilent, decision.Action);
+        Assert.IsNull(decision.ReboundUrl);
+    }
+
+    [TestMethod]
+    public void UserActivatedStories_WhenSettledOnDm_CancelsSilently_NoRebound()
+    {
+        var (c, _) = Create();
+        c.OnMainDocumentCommitted("https://www.instagram.com/direct/t/THREAD1/");
+
+        var decision = c.OnNavigationStarting(
+            "https://www.instagram.com/stories/someuser/123/",
+            NavigationInitiator.UserActivated);
+        Assert.AreEqual(RecoveryActionKind.CancelSilent, decision.Action);
+        Assert.IsNull(decision.ReboundUrl);
+        Assert.AreEqual(InstagramSurface.Stories, decision.Surface);
+    }
+
+    [TestMethod]
+    public void CommittedReel_StillReboundsToLeaveEscapeSurface()
+    {
+        var (c, _) = Create();
+        c.OnMainDocumentCommitted("https://www.instagram.com/direct/t/THREAD1/");
+
+        var decision = c.OnMainDocumentCommitted("https://www.instagram.com/reel/Cabc123/");
+        Assert.AreEqual(RecoveryActionKind.Rebound, decision.Action);
+        Assert.AreEqual("https://www.instagram.com/direct/t/THREAD1/", decision.ReboundUrl);
+    }
+
+    [TestMethod]
+    public void UserActivatedReel_BeforeSettle_StillCancelsWithoutReloadSnap()
+    {
+        var (c, _) = Create();
+        // Cold launch: never settled. Still must not Navigate()-rebound a
+        // shared reel (that reloads inbox and snaps scroll).
+        var decision = c.OnNavigationStarting(
+            "https://www.instagram.com/reel/Cabc123/",
+            NavigationInitiator.UserActivated);
+        Assert.AreEqual(RecoveryActionKind.CancelSilent, decision.Action);
+        Assert.IsNull(decision.ReboundUrl);
     }
 
     [TestMethod]

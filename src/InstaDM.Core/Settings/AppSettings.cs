@@ -37,6 +37,14 @@ public sealed class AppSettings
     /// <summary>Opt-in Follow Requests surface. Default off.</summary>
     public bool FollowRequestsEnabled { get; set; }
 
+    /// <summary>When true (default), hide DM story-ring affordances via
+    /// cosmetic CSS. Durable <c>/stories</c> URLs stay blocked either way.</summary>
+    public bool BlockStoriesInDm { get; set; } = true;
+
+    /// <summary>When true, enter fullscreen (hides the Windows title bar and
+    /// covers the taskbar while the app is focused). Default off.</summary>
+    public bool ImmersiveChrome { get; set; }
+
     /// <summary>Open non-Instagram http(s) links in the system browser after
     /// confirmation. Default <c>false</c> until the handoff is implemented
     /// without transferring cookies, headers, or referrer. When false,
@@ -69,6 +77,8 @@ public sealed class AppSettings
         NotificationLevel = NotificationLevel,
         PollIntervalSeconds = PollIntervalSeconds,
         FollowRequestsEnabled = FollowRequestsEnabled,
+        BlockStoriesInDm = BlockStoriesInDm,
+        ImmersiveChrome = ImmersiveChrome,
         OpenLinksInExternalBrowser = OpenLinksInExternalBrowser,
     };
 }

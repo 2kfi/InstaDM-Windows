@@ -26,6 +26,8 @@ public sealed partial class SettingsView : UserControl
         SelectTag(notificationBox, settings.NotificationLevel.ToString());
         SelectTag(pollIntervalBox, settings.PollIntervalSeconds.ToString());
         followRequestsToggle.IsOn = settings.FollowRequestsEnabled;
+        blockStoriesToggle.IsOn = settings.BlockStoriesInDm;
+        immersiveToggle.IsOn = settings.ImmersiveChrome;
         externalLinksToggle.IsOn = settings.OpenLinksInExternalBrowser;
         _suppress = false;
     }
@@ -92,6 +94,28 @@ public sealed partial class SettingsView : UserControl
         }
 
         _settings.FollowRequestsEnabled = followRequestsToggle.IsOn;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnBlockStoriesToggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppress)
+        {
+            return;
+        }
+
+        _settings.BlockStoriesInDm = blockStoriesToggle.IsOn;
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnImmersiveToggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppress)
+        {
+            return;
+        }
+
+        _settings.ImmersiveChrome = immersiveToggle.IsOn;
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 

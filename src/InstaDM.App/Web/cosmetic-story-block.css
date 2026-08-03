@@ -1,0 +1,16 @@
+/* Cosmetic only — NOT a security boundary.
+   Applied when BlockStoriesInDm is on. Hides / disables story-ring
+   affordances in DMs. Durable /stories navigations stay blocked by policy
+   and the containment guard regardless. Expect Instagram DOM drift. */
+
+a[href*="/stories"] {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+/* Gradient story rings are often SVG/canvas overlays on avatar buttons.
+   Prefer durable attribute patterns; class names churn. */
+[aria-label*="Story" i],
+[aria-label*="Stories" i] {
+  pointer-events: none !important;
+}

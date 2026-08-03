@@ -5,6 +5,22 @@ All notable changes to this project are documented here. Dates use
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-08-03
+
+### Fixed
+
+- Opening a shared reel/post/story link from DMs no longer rebound-reloads
+  the thread (which snapped chat scroll to the bottom). Those activations
+  cancel silently, matching the JS guard; durable commits still rebound.
+
+### Added
+
+- **Block story rings in DMs** setting (default on) — cosmetic CSS hides
+  glowing story affordances; `/stories` stays policy-blocked either way.
+- **Immersive fullscreen** setting + **F11** — covers the Windows title bar
+  and taskbar while focused.
+- **Ctrl+,** opens Settings (macOS `Cmd+,` parity).
+
 ## [1.0.0] - 2026-07-22
 
 First public release of InstaDM for Windows — a focused Instagram

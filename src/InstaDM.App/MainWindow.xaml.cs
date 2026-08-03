@@ -1,8 +1,11 @@
 using InstaDM.Core.Lifecycle;
 using InstaDM.Core.Settings;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Windows.Graphics;
+using Windows.System;
 
 namespace InstaDM.App;
 
@@ -27,6 +30,7 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new SizeInt32(1100, 760));
         ApplyMinSize();
         ApplyAppearance(_settings.Appearance);
+        ApplyImmersiveChrome(_settings.ImmersiveChrome);
         RequestsItem.Visibility = _settings.FollowRequestsEnabled
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -37,16 +41,60 @@ public sealed partial class MainWindow : Window
             await MessagesHost.ClearInstagramDataAsync();
         SettingsPane.ResetSettingsRequested += OnResetSettings;
 
+        // Ctrl+, mirrors macOS Cmd-, for Settings (no WinUI Settings scene).
+        var settingsAccel = new KeyboardAccelerator
+        {
+            Key = VirtualKey.OemComma,
+            Modifiers = VirtualKeyModifiers.Control,
+        };
+        settingsAccel.Invoked += OnOpenSettingsAccelerator;
+        Content.KeyboardAccelerators.Add(settingsAccel);
+
+        // F11 toggles immersive fullscreen (title bar + taskbar coverage).
+        var immersiveAccel = new KeyboardAccelerator
+        {
+            Key = VirtualKey.F11,
+        };
+        immersiveAccel.Invoked += OnToggleImmersiveAccelerator;
+        Content.KeyboardAccelerators.Add(immersiveAccel);
+
         Closed += OnClosed;
     }
 
     private void ApplyMinSize()
     {
         // ~800x600 baseline from the macOS app; WinUI OverlappedPresenter.
-        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.PreferredMinimumWidth = 800;
             presenter.PreferredMinimumHeight = 600;
+        }
+    }
+
+    private void OnOpenSettingsAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        SelectNavTag("settings");
+        args.Handled = true;
+    }
+
+    private void OnToggleImmersiveAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        _settings.ImmersiveChrome = !_settings.ImmersiveChrome;
+        _store.Save(_settings);
+        SettingsPane.Bind(_settings);
+        ApplyImmersiveChrome(_settings.ImmersiveChrome);
+        args.Handled = true;
+    }
+
+    private void SelectNavTag(string tag)
+    {
+        foreach (var item in Nav.MenuItems.OfType<NavigationViewItem>())
+        {
+            if (string.Equals(item.Tag as string, tag, StringComparison.Ordinal))
+            {
+                Nav.SelectedItem = item;
+                return;
+            }
         }
     }
 
@@ -65,22 +113,27 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnSettingsChanged(object? sender, EventArgs e)
+    private async void OnSettingsChanged(object? sender, EventArgs e)
     {
         _store.Save(_settings);
         ApplyAppearance(_settings.Appearance);
+        ApplyImmersiveChrome(_settings.ImmersiveChrome);
         RequestsItem.Visibility = _settings.FollowRequestsEnabled
             ? Visibility.Visible
             : Visibility.Collapsed;
+        await MessagesHost.ApplyStoryBlockCssAsync(_settings.BlockStoriesInDm);
     }
 
     private void OnResetSettings(object? sender, EventArgs e)
     {
         _store.ResetToDefaults();
         _settings = _store.Load();
+        App.Current.ReplaceSettings(_settings);
         SettingsPane.Bind(_settings);
         ApplyAppearance(_settings.Appearance);
+        ApplyImmersiveChrome(_settings.ImmersiveChrome);
         RequestsItem.Visibility = Visibility.Collapsed;
+        _ = MessagesHost.ApplyStoryBlockCssAsync(_settings.BlockStoriesInDm);
     }
 
     private void ApplyAppearance(AppearancePreference preference)
@@ -93,6 +146,20 @@ public sealed partial class MainWindow : Window
                 AppearancePreference.Dark => ElementTheme.Dark,
                 _ => ElementTheme.Default,
             };
+        }
+    }
+
+    /// <summary>Fullscreen covers the Windows title bar and taskbar while
+    /// focused. Windowed restores the standard overlapped chrome. The OS
+    /// taskbar cannot be permanently removed outside fullscreen.</summary>
+    private void ApplyImmersiveChrome(bool immersive)
+    {
+        AppWindow.SetPresenter(immersive
+            ? AppWindowPresenterKind.FullScreen
+            : AppWindowPresenterKind.Overlapped);
+        if (!immersive)
+        {
+            ApplyMinSize();
         }
     }
 

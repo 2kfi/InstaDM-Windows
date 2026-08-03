@@ -7,9 +7,9 @@
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <RootNamespace>InstaDM.App</RootNamespace>
     <AssemblyName>InstaDM</AssemblyName>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
-    <InformationalVersion>1.0.0</InformationalVersion>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <InformationalVersion>1.1.0</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
@@ -39,6 +39,7 @@
          payload before document-start registration. -->
     <Content Include="Web/containment-guard.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Web/cosmetic-shell.css" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Web/cosmetic-story-block.css" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
