@@ -20,5 +20,5 @@
     may need focus outside WebView2; live Windows reel verify still useful.
 13. **Next action:** commit → push main → tag/push `v1.1.0` → watch release.
 14. **Recovery:** `gh release list --repo rquader/InstaDM-Windows`.
-15. **Next commit boundary:** now (release commit).
+15. **Next commit boundary:** fix VirtualKey comma compile error; retag v1.1.0.
 16. **Handoff synchronization status:** sync after this write.

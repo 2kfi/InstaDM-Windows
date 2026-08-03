@@ -42,9 +42,10 @@ public sealed partial class MainWindow : Window
         SettingsPane.ResetSettingsRequested += OnResetSettings;
 
         // Ctrl+, mirrors macOS Cmd-, for Settings (no WinUI Settings scene).
+        // VK_OEM_COMMA = 0xBC; Windows.System.VirtualKey omits OemComma.
         var settingsAccel = new KeyboardAccelerator
         {
-            Key = VirtualKey.OemComma,
+            Key = (VirtualKey)0xBC,
             Modifiers = VirtualKeyModifiers.Control,
         };
         settingsAccel.Invoked += OnOpenSettingsAccelerator;
