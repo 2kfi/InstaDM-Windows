@@ -5,7 +5,13 @@ All notable changes to this project are documented here. Dates use
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-08-04
+
+Same fix as the unfinished `v1.1.1` tag attempt (publish never completed).
+
 ## [1.1.1] - 2026-08-04
+
+Tag attempted; Windows publish failed before assets uploaded. Use **v1.1.2**.
 
 ### Fixed
 
