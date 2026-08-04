@@ -7,12 +7,6 @@ All notable changes to this project are documented here. Dates use
 
 ## [1.1.2] - 2026-08-04
 
-Same fix as the unfinished `v1.1.1` tag attempt (publish never completed).
-
-## [1.1.1] - 2026-08-04
-
-Tag attempted; Windows publish failed before assets uploaded. Use **v1.1.2**.
-
 ### Fixed
 
 - **Startup crash (black title bar, then exit):** v1.1.0 registered
@@ -21,6 +15,8 @@ Tag attempted; Windows publish failed before assets uploaded. Use **v1.1.2**.
   ([microsoft-ui-xaml#708](https://github.com/microsoft/microsoft-ui-xaml/issues/708)).
   Settings shortcut now uses `KeyDown` instead; immersive `SetPresenter` is
   deferred until after the window’s first `Activated`.
+  (v1.1.1 tag was attempted but Windows publish failed before assets
+  uploaded — use this release.)
 
 ## [1.1.0] - 2026-08-03
 
