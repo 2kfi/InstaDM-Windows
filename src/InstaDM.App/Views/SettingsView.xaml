@@ -91,7 +91,7 @@
                 IsEnabled="False"
                 Toggled="OnExternalLinksToggled" />
             <TextBlock
-                Text="External-browser handoff is disabled until it can open a bare URL with no cookies, headers, or referrer. Open Settings anytime with Ctrl+, ."
+                Text="External-browser handoff is disabled until it can open a bare URL with no cookies, headers, or referrer. Open Settings from the left nav, or Ctrl+, when focus is on the native shell."
                 TextWrapping="Wrap"
                 Opacity="0.75" />
 

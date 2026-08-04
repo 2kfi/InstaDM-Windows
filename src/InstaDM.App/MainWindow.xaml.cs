@@ -1,11 +1,13 @@
 using InstaDM.Core.Lifecycle;
 using InstaDM.Core.Settings;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.Graphics;
 using Windows.System;
+using Windows.UI.Core;
 
 namespace InstaDM.App;
 
@@ -15,9 +17,14 @@ namespace InstaDM.App;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    /// <summary>Win32 VK_OEM_COMMA — not a named <see cref="VirtualKey"/> member.</summary>
+    private const int VkOemComma = 0xBC;
+
     private readonly LocalSettingsStore _store;
     private readonly AppLifecycleCoordinator _lifecycle;
     private AppSettings _settings;
+    private bool _windowActivated;
+    private bool _immersiveApplied;
 
     public MainWindow(LocalSettingsStore store, AppLifecycleCoordinator lifecycle, AppSettings settings)
     {
@@ -30,7 +37,6 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new SizeInt32(1100, 760));
         ApplyMinSize();
         ApplyAppearance(_settings.Appearance);
-        ApplyImmersiveChrome(_settings.ImmersiveChrome);
         RequestsItem.Visibility = _settings.FollowRequestsEnabled
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -41,25 +47,35 @@ public sealed partial class MainWindow : Window
             await MessagesHost.ClearInstagramDataAsync();
         SettingsPane.ResetSettingsRequested += OnResetSettings;
 
-        // Ctrl+, mirrors macOS Cmd-, for Settings (no WinUI Settings scene).
-        // VK_OEM_COMMA = 0xBC; Windows.System.VirtualKey omits OemComma.
-        var settingsAccel = new KeyboardAccelerator
+        // Never register KeyboardAccelerator for OEM comma (VK 0xBC).
+        // WinUI crashes in GetResourceStringIdFromVirtualKey for that key
+        // (microsoft-ui-xaml#708) — v1.1.0 black title-bar-only window.
+        // Ctrl+, is handled in KeyDown instead. F11 is a named VirtualKey.
+        if (Content is UIElement root)
         {
-            Key = (VirtualKey)0xBC,
-            Modifiers = VirtualKeyModifiers.Control,
-        };
-        settingsAccel.Invoked += OnOpenSettingsAccelerator;
-        Content.KeyboardAccelerators.Add(settingsAccel);
+            root.KeyDown += OnRootKeyDown;
+        }
 
-        // F11 toggles immersive fullscreen (title bar + taskbar coverage).
-        var immersiveAccel = new KeyboardAccelerator
-        {
-            Key = VirtualKey.F11,
-        };
+        var immersiveAccel = new KeyboardAccelerator { Key = VirtualKey.F11 };
         immersiveAccel.Invoked += OnToggleImmersiveAccelerator;
         Content.KeyboardAccelerators.Add(immersiveAccel);
 
+        // SetPresenter before Activate can black-screen / tear down chrome.
+        // Apply immersive only after the first Activated.
+        Activated += OnFirstActivated;
         Closed += OnClosed;
+    }
+
+    private void OnFirstActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (_windowActivated)
+        {
+            return;
+        }
+
+        _windowActivated = true;
+        Activated -= OnFirstActivated;
+        ApplyImmersiveChrome(_settings.ImmersiveChrome);
     }
 
     private void ApplyMinSize()
@@ -72,10 +88,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnOpenSettingsAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        SelectNavTag("settings");
-        args.Handled = true;
+        // Ctrl+, — OEM comma must not use KeyboardAccelerator (WinUI #708).
+        var controlDown = InputKeyboardSource
+            .GetKeyStateForCurrentThread(VirtualKey.Control)
+            .HasFlag(CoreVirtualKeyStates.Down);
+
+        if (controlDown && (int)e.Key == VkOemComma)
+        {
+            SelectNavTag("settings");
+            e.Handled = true;
+        }
     }
 
     private void OnToggleImmersiveAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
@@ -152,12 +176,25 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Fullscreen covers the Windows title bar and taskbar while
     /// focused. Windowed restores the standard overlapped chrome. The OS
-    /// taskbar cannot be permanently removed outside fullscreen.</summary>
+    /// taskbar cannot be permanently removed outside fullscreen. Must not
+    /// run before the window's first <see cref="Activated"/>.</summary>
     private void ApplyImmersiveChrome(bool immersive)
     {
-        AppWindow.SetPresenter(immersive
+        if (!_windowActivated)
+        {
+            return;
+        }
+
+        var want = immersive
             ? AppWindowPresenterKind.FullScreen
-            : AppWindowPresenterKind.Overlapped);
+            : AppWindowPresenterKind.Overlapped;
+        if (_immersiveApplied && AppWindow.Presenter.Kind == want)
+        {
+            return;
+        }
+
+        AppWindow.SetPresenter(want);
+        _immersiveApplied = true;
         if (!immersive)
         {
             ApplyMinSize();

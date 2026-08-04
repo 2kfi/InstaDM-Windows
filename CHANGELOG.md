@@ -5,6 +5,17 @@ All notable changes to this project are documented here. Dates use
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-08-04
+
+### Fixed
+
+- **Startup crash (black title bar, then exit):** v1.1.0 registered
+  `Ctrl+,` as a `KeyboardAccelerator` with OEM comma (`VK 0xBC`). WinUI
+  crashes while resolving that key’s accelerator label
+  ([microsoft-ui-xaml#708](https://github.com/microsoft/microsoft-ui-xaml/issues/708)).
+  Settings shortcut now uses `KeyDown` instead; immersive `SetPresenter` is
+  deferred until after the window’s first `Activated`.
+
 ## [1.1.0] - 2026-08-03
 
 ### Fixed

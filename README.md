@@ -79,8 +79,9 @@ replace the whole folder with the fresh zip contents.
   OS taskbar.
 - **Appearance**: Sage accent on native chrome. System / Light / Dark for
   the Windows shell only — Instagram's page keeps its own theme.
-- **Settings**: local-only preferences (`Ctrl+,`); Clear Instagram data and
-  sign out; Reset app settings.
+- **Settings**: local-only preferences (`Ctrl+,` on native chrome, or the
+  left nav Settings item); Clear Instagram data and sign out; Reset app
+  settings.
 - **No background process**: closing the window fully quits the app.
 
 ### Intentional quirks
@@ -92,7 +93,8 @@ replace the whole folder with the fresh zip contents.
 
 ## Configuration
 
-Open **Settings** in the left navigation (or press `Ctrl+,`):
+Open **Settings** in the left navigation (or press `Ctrl+,` when focus is
+on the native shell — not inside the Instagram web view):
 
 - **Appearance**: System / Light / Dark (native chrome).
 - **Notifications**: Off / Taskbar indicator / Generic banner — levels are

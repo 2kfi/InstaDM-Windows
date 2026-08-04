@@ -221,3 +221,26 @@ privacy impact, status.
 - **Privacy impact:** rebound URLs stay in memory only; diagnostics use
   coarse surfaces. Persistence of last-valid DM deferred to M9 with privacy
   review (prefer coarse destination over thread id if persisted).
+
+---
+
+## ADR-009 — Never use OEM-comma KeyboardAccelerator (v1.1.0 regression)
+
+- **Date:** 2026-08-04
+- **Status:** Accepted
+- **Context:** v1.1.0 registered `Ctrl+,` as `KeyboardAccelerator` with
+  `(VirtualKey)0xBC` (VK_OEM_COMMA). On Windows this crashes WinUI inside
+  `GetResourceStringIdFromVirtualKey` while building the accelerator’s
+  localized label ([microsoft-ui-xaml#708](https://github.com/microsoft/microsoft-ui-xaml/issues/708)).
+  Symptom: title bar “InstaDM”, black client area, then process exit.
+- **Decision:**
+  - Never attach a `KeyboardAccelerator` whose `Key` is an OEM virtual-key
+    missing from `Windows.System.VirtualKey` (especially comma).
+  - Settings shortcut (`Ctrl+,`) is handled via root `KeyDown` (and the
+    left-nav Settings item). Named keys such as `F11` may still use
+    `KeyboardAccelerator`.
+  - Do not call `AppWindow.SetPresenter` before the window’s first
+    `Activated` event.
+- **Privacy impact:** none.
+- **Alternatives rejected:** MenuFlyoutItem + `KeyboardAcceleratorTextOverride`
+  ghost host (fragile outside a real flyout); keep crashing accelerator.
