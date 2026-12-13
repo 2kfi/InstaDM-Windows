@@ -15,6 +15,10 @@ scan does not replace Windows runtime validation or Meta permission review.
 
 - [ ] Meta developer app configured for Instagram Login.
 - [ ] Required permissions enabled and any Meta app-review requirements met.
+- [ ] Group-chat requirement is either supported through an approved path or
+      explicitly addressed by a consciously approved product decision.
+- [ ] Ordinary personal-account coverage is either supported through an
+      approved path or the product regression is explicitly accepted.
 - [ ] Supported account type clearly documented: Professional (Business or
       Creator) only; personal accounts are not supported.
 - [ ] Token lifecycle, expiration, revocation, and reauthorization behavior

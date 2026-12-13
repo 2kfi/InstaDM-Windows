@@ -281,3 +281,24 @@ against the allowed Meta host; the README explains Business/Creator-only support
 The native migration is not release-complete until the OAuth/token lifecycle,
 Windows validation, runtime network audit, and Meta app configuration/review are
 finished. The current branch is a first native foundation, not a finished release.
+
+
+---
+
+## M14 — Restore complete DM product requirements — BLOCKED
+
+| Task | Description | Status |
+| --- | --- | --- |
+| M14.1 | Replace pasted-token bootstrap with official Business Login OAuth | BLOCKED — App Secret must remain server-side |
+| M14.2 | Design confidential token exchange and one-time desktop handoff | NOT STARTED — requires explicit approval |
+| M14.3 | Implement token refresh/revocation/reauthorization lifecycle | NOT STARTED |
+| M14.4 | Preserve group conversations | BLOCKED — official Instagram Messaging API does not support group messaging |
+| M14.5 | Preserve ordinary personal-account coverage | BLOCKED — official Instagram API is Professional-account-only |
+| M14.6 | Choose hybrid official-web fallback or accept reduced functionality | NEEDS PRODUCT DECISION |
+| M14.7 | Reconcile native UI and performance targets with the selected feature path | NOT STARTED |
+
+**Release/merge gate:** the current API-only prototype does not meet the
+previous product's login, group-chat, or personal-account requirements. Keep
+PR #1 draft until the user approves an architecture that addresses these
+constraints. Do not use private endpoints, DOM scraping, or reverse-engineered
+API workarounds.

@@ -14,10 +14,17 @@ The official Instagram Messaging API is available to **Professional accounts
 personal consumer accounts. A Meta developer app and the relevant permissions
 are required.
 
-The first native connection flow accepts an access token issued by your Meta
-developer app. It does not ask for your Instagram password, and it does not
-yet implement the OAuth redirect/consent flow. The app requires these Instagram
-Login permissions for its current feature set:
+The current branch contains a temporary developer token-entry flow. It is not
+the required sign-in experience. The final app must provide a **Sign in with
+Instagram** OAuth flow, including consent, callback validation, token exchange,
+refresh, sign-out, and reauthorization. Meta requires the Instagram App Secret
+for the token exchanges and explicitly says the long-lived-token exchange must
+run server-side; that secret must not be embedded in this Windows app or stored
+on the user's device. A small confidential token-exchange component needs an
+explicit architecture decision before OAuth can be completed.
+
+The app requires these Instagram Login permissions for the current API
+prototype:
 
 - `instagram_business_basic`
 - `instagram_business_manage_messages`
@@ -35,16 +42,23 @@ those requirements.
 - Direct HTTPS requests to Meta's official `graph.instagram.com` API.
 - Access token protected at rest using Windows DPAPI user scope.
 - Settings stored locally under `%LOCALAPPDATA%\InstaDM`.
-- No embedded browser, WebView2 runtime, DOM scraping, analytics, or app
-  backend.
+- No embedded browser, WebView2 runtime, DOM scraping, analytics, or message
+  backend in this API-only prototype.
 
 ### Current implementation limits
 
 - Only Professional Instagram accounts are supported by Meta's official API.
-- Connect currently uses a Meta-issued access token pasted by the user;
-  automated OAuth sign-in and refresh-token lifecycle are not implemented.
-- The current inbox implementation focuses on text conversations and text
-  replies. Rich media/attachment support is not complete.
+- **Interactive Instagram login is not implemented yet.** The token textbox
+  is developer bootstrap only; a secure OAuth broker is needed so the
+  Instagram App Secret is not shipped in the desktop binary.
+- **Group chats are not supported by Meta's official Instagram Messaging API.**
+  Meta's official API collection describes one customer per conversation.
+  The current API-only prototype therefore does not preserve group chat
+  behavior from the original product.
+- The official API is Professional-account-only (Business or Creator), so it
+  also does not preserve ordinary personal-account coverage.
+- The current inbox implementation focuses on supported one-to-one text
+  conversations and text replies. Rich media/attachment support is not complete.
 - Notifications, multi-account support, and background sync are not part of
   this initial native migration.
 - Message content and conversation data are fetched for display and retained
@@ -60,16 +74,15 @@ those requirements.
 
 ## Connect an account
 
-1. Configure a Meta developer app for Instagram Login and the Instagram API.
-2. Enable the permissions `instagram_business_basic` and
-   `instagram_business_manage_messages`, completing any review or access
-   requirements Meta applies to your app.
-3. Generate an access token for the Professional account using Meta's official
-   developer tooling and consent flow.
-4. Open InstaDM → Settings → paste the Meta-issued token → Connect.
-5. InstaDM validates the token by requesting the connected profile. On success,
-   it stores the token as a DPAPI-encrypted blob under your local app-data
-   directory and loads the native inbox.
+The final sign-in flow is not implemented in this prototype. The required design
+is Meta's Business Login for Instagram: open the authorization page in the
+system browser, validate the OAuth `state` value at the registered callback,
+exchange the authorization code and tokens through a confidential
+server-side component, then hand the resulting user token to the native app
+for DPAPI-protected local storage.
+
+The current token-entry control exists only for development and testing. Do not
+ship it as the completed account-login experience.
 
 Do not share your token in GitHub issues, pull requests, screenshots, logs,
 terminal output, or chat messages. Disconnect removes the encrypted token.

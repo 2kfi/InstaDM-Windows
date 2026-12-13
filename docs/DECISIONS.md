@@ -270,3 +270,52 @@ privacy impact, status.
   - The current implementation is a native text-first foundation. OAuth onboarding, token refresh, rich media/attachments, notifications, multi-account support, and complete Windows runtime validation remain follow-up work.
   - The earlier WebView architecture and its ADRs remain in this log as historical decisions; ADR-010 supersedes ADR-005 through ADR-008 where they conflict with the native API architecture.
 - **Privacy impact:** Removes the browser runtime and makes the app's network integration explicit and narrow. It introduces local token storage, which is protected at rest with DPAPI and covered by the updated threat model.
+
+
+---
+
+## ADR-011 — Preserve real login and group-chat requirements
+
+- **Date:** 2026-12-13
+- **Status:** Requirements accepted; architecture resolution pending.
+- **Context:** The product must retain its real Instagram login flow and group
+  chats. The native API prototype replaced the old session-based web client
+  with a pasted-token control and a Professional-account messaging API.
+- **Verified constraints:**
+  - Meta's Business Login for Instagram redirects an authorization code to a
+    registered redirect URI. Code exchange requires the Instagram App ID and
+    App Secret.
+  - The long-lived-token exchange explicitly must run in server-side code;
+    Meta says the App Secret must not be exposed in client code, shipped in an
+    app binary, or stored on a device.
+  - Meta's official Instagram Messaging API collection states that group
+    messaging is not supported and a Professional account can converse with
+    one customer per conversation.
+  - Instagram API with Instagram Login is for Professional (Business or
+    Creator) accounts, not ordinary personal consumer accounts.
+- **Decision:**
+  - A pasted token is not accepted as the final sign-in UX. Implement
+    official Business Login with state validation, token exchange, expiry,
+    refresh, disconnect, and reauthorization.
+  - Do not embed the Instagram App Secret in the Windows app. A confidential
+    token-exchange component is required if this OAuth flow is selected.
+  - Group chats and intended consumer-account coverage remain required product
+    features; the API-only branch is not considered feature-complete.
+  - Keep PR #1 in draft until a supported feature-preserving architecture is
+    selected.
+  - Do not use scraping, DOM extraction, private endpoints, or
+    reverse-engineered APIs to evade Meta's documented limitations.
+- **Options requiring a product decision:**
+  1. Hybrid native/API + official Instagram web experience for the account
+     types and group conversations the API cannot expose. This keeps a
+     browser runtime available and reduces the performance win.
+  2. Stay API-only and consciously accept the loss of personal-account and
+     group-chat support. This does not preserve the existing product feature
+     set.
+  3. Pause the native API migration until Meta supports the required account
+     and conversation types through an official API.
+- **Privacy impact:** A token-exchange component would receive authorization
+  codes and temporarily handle tokens. Its purpose, retention, trust boundary,
+  single-use token handoff, and data deletion must be specified and reviewed
+  before implementation. It must not proxy message traffic or retain message
+  content.

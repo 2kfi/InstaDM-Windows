@@ -88,12 +88,29 @@ historical context and are superseded where they conflict with ADR-010.
 7. **G7:** Meta app permissions, review state, and messaging policy compliance
    are documented before public release.
 
-## 6. Known limitations
+## 6. Proposed OAuth broker boundary — NOT IMPLEMENTED
+
+Meta's Business Login token exchanges require the Instagram App Secret, and
+Meta explicitly requires the long-lived-token exchange to run server-side.
+The App Secret must not be embedded in the desktop binary or stored on the
+client device.
+
+A future confidential token-exchange component would receive OAuth
+authorization codes and temporarily handle access tokens. Before implementation
+it requires a documented trust boundary, strict retention limit, single-use
+handoff to the desktop app, TLS, state validation, and a data-deletion policy.
+It must not proxy message requests or store message/contact content. No broker
+is currently implemented or approved.
+
+## 7. Known limitations
 
 - The Meta API supports Professional accounts (Business or Creator), not
   personal consumer accounts.
-- The current setup uses a manually supplied Meta-issued access token; the
-  full OAuth sign-in and token refresh lifecycle are not implemented.
+- The official Instagram Messaging API does not support group messaging; the
+  API-only prototype cannot preserve the previous product's group-chat feature.
+- The current setup uses a manually supplied Meta-issued access token; this
+  is developer bootstrap only. Full OAuth sign-in and token refresh are not
+  implemented because a server-side App Secret boundary must first be designed.
 - Text messages are the first supported UI feature; rich media and attachment
   sending/display need separate API and UX work.
 - Runtime network audit and Windows DPAPI integration tests still require a
