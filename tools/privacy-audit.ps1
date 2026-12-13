@@ -31,7 +31,7 @@ foreach ($file in ($sourceFiles | Where-Object Extension -eq '.csproj')) {
 #    Also forbid reading cookie.Value anywhere in production sources.
 $logPatterns = @(
     'sessionid\s*[=:].*(Log|Console|Debug|Trace|NSLog|print)',
-    '(Log|Console\.Write|Debug\.Write|Trace\.Write).*\b(cookie\.Value|CookieValue|Authorization|csrftoken)\b',
+    '(Log|Console\.Write|Debug\.Write|Trace\.Write).*\b(cookie\.Value|CookieValue|Authorization|csrftoken|access.?token|Bearer)\b',
     'console\.log\([^)]*document\.cookie',
     '\.Value\b.*\b(sessionid|csrftoken)\b'
 )

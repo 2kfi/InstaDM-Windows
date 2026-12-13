@@ -1,21 +1,22 @@
 # InstaDM for Windows — Active Handoff
 
-1. **Last updated:** 2026-08-04 (UTC-7)
-2. **Phase / milestone / task:** v1.1.2 shipped (startup crash hotfix)
-3. **Current objective:** User confirms Windows app opens after upgrade.
-4. **Repository state:** tag **v1.1.2** Latest on
-   `rquader/InstaDM-Windows`.
-5. **Working tree:** may have CHANGELOG tidy pending.
-6. **Files changed:** none critical.
-7. **Completed since last checkpoint:** Root cause = WinUI OEM-comma
-   KeyboardAccelerator crash (#708); shipped KeyDown + deferred
-   SetPresenter as v1.1.2 (v1.1.1 publish never completed).
-8. **Recent commands:** release CI success for v1.1.2.
-9. **Test/build status:** release publish PASSED; assets on GitHub.
-10. **Decisions:** ADR-009.
-11. **Privacy/safety status:** unchanged.
-12. **Known residual risks:** Ctrl+, may not fire while WebView2 focused.
-13. **Next action:** await user confirmation on Windows.
-14. **Recovery:** https://github.com/rquader/InstaDM-Windows/releases/tag/v1.1.2
-15. **Next commit boundary:** changelog tidy if dirty.
-16. **Handoff synchronization status:** sync after this write.
+1. **Last updated:** 2026-12-13
+2. **Current architecture:** WinUI 3 native UI + Meta Instagram Messaging API
+   with Instagram Login. The former WebView2 implementation is being removed.
+3. **Current branch:** \`feat/native-instagram-inbox\` (in \`2kfi/InstaDM-Windows\`).
+4. **Product scope:** Professional Instagram accounts (Business or Creator)
+   only; personal consumer accounts are not supported by the official API.
+5. **Implemented in this migration:** native inbox/conversation views; API
+   models/client for profile, conversation list, message list, and user-driven
+   text replies; DPAPI user-scope token storage; synthetic API client tests.
+6. **Known incomplete work:** full OAuth redirect and token refresh lifecycle;
+   richer attachments; notifications; Windows DPAPI and WinUI runtime tests;
+   runtime network audit; Meta app configuration/review.
+7. **Security invariants:** direct HTTPS to Meta's official API only; token in
+   Authorization bearer header; DPAPI at rest; never log or persist message
+   content/contact data; no proxy or third-party backend.
+8. **Build/test status:** not run in this environment. Container has no .NET
+   SDK and Windows XAML compilation requires Windows. Validate through
+   windows-latest CI; do not represent this as passed.
+9. **Next action:** run CI, fix compiler/test issues, then complete the
+   Windows-only UI/DPAPI/network checks before release.

@@ -1,45 +1,47 @@
 ---
-description: Mandatory InstaDM Windows privacy, continuity, and validation rules
+description: Mandatory InstaDM Windows native API, privacy, and validation rules
 alwaysApply: true
 ---
 
 # InstaDM Windows — Mandatory Rules
 
-Before any work: read `AGENTS.md`, `docs/HANDOFF.md`, `docs/IMPLEMENTATION_PLAN.md`,
-`docs/DECISIONS.md`, `docs/PRIVACY_THREAT_MODEL.md`, and check `git status`.
-Repository state wins over stale handoff prose.
+Before work, read \`AGENTS.md\`, \`docs/HANDOFF.md\`,
+\`docs/IMPLEMENTATION_PLAN.md\`, \`docs/DECISIONS.md\`, and
+\`docs/PRIVACY_THREAT_MODEL.md\`; inspect Git status and the current branch.
 
-## Privacy invariant (absolute)
+## Architecture
 
-- App-owned data never leaves the local machine except first-party
-  Instagram/Meta traffic from the embedded official web client.
-- Never log/store/transmit credentials, 2FA codes, cookie values, tokens,
-  message content, usernames, DOM text, screenshots, or full sensitive URLs.
-- Cookie checks are existence-only; never read the value.
-- No analytics, telemetry, remote logging, crash upload, backend, proxy,
-  cloud sync, remote config, push backend, or auto-updater — ever.
-- Release builds: DevTools and remote debugging disabled.
-- Never print or commit `.instadm-local.env`, WebView user data, captures,
-  logs, dumps, screenshots, or signing material.
-- Tests and CI use synthetic fixtures only; no live Instagram account.
+- Native WinUI 3 UI backed by Meta's documented Instagram Messaging API with
+  Instagram Login.
+- Professional Instagram accounts (Business or Creator) only; personal
+  consumer accounts are not supported by this official API.
+- No WebView2, embedded browser, DOM reads, web scraping, private endpoints,
+  or reverse-engineered APIs.
+- Use direct HTTPS requests to \`graph.instagram.com\`; no proxy, relay, or
+  third-party backend.
+- Initial token onboarding accepts a user-provided Meta-issued access token.
+  Do not collect Instagram passwords or 2FA codes.
 
-## Reference material
+## Privacy
 
-- The macOS source repo and all Obsidian notes outside `Windows App/` are
-  read-only. Only the `Windows App/` subtree may be written, with sanitized
-  content only. Resolve paths from ignored `.instadm-local.env`; never commit
-  or print personal absolute paths.
+- Access tokens are protected with Windows DPAPI (user scope) at rest.
+  Never write plaintext tokens to files/settings, URLs, logs, commits, or CI.
+- Send token only as the Authorization bearer credential to Meta's official
+  API. Never place it in a query string.
+- Message contents, usernames, IDs, attachments, and API response bodies are
+  in-memory UI data only; do not persist, log, or export them.
+- No analytics, telemetry, remote logging, cloud sync, crash upload, push
+  backend, remote config, or automatic updater.
+- No real Instagram account or real account data in tests, screenshots,
+  fixtures, handoffs, issues, or CI.
 
-## Continuity
+## Continuity and validation
 
-- Update `docs/HANDOFF.md` after every 3–5 meaningful actions, before long
-  operations, after decisions/commits, and before ending a session. Mirror the
-  identical body to `Windows App/HANDOFF.md` (repo copy first), verify equality.
-- Keep the repo buildable at each commit. Run `dotnet test` for
-  `InstaDM.Core.Tests` and the privacy scanners in `tools/` before committing.
-- Windows-only projects build in the `windows-latest` CI workflow when the host
-  is macOS; never claim a Windows build succeeded without evidence.
-
-Rules are steering, not enforcement: the tests, scanners in `tools/`, build
-configuration, and `docs/RELEASE_CHECKLIST.md` gates are the real guarantees.
-Keep them intact and extend them with new code.
+- Keep Core logic cross-platform and testable; Windows integrations live in
+  the WinUI app.
+- Run \`dotnet test tests/InstaDM.Core.Tests/InstaDM.Core.Tests.csproj -c Release\`
+  and \`tools/privacy-audit.ps1\` before committing.
+- Windows CI is authoritative for WinUI compilation; never claim a Windows
+  build or interactive test ran without evidence.
+- Update architecture, privacy, network audit, test matrix, and handoff docs
+  when changing API scopes, token handling, storage, or network behavior.

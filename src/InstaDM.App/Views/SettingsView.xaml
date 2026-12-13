@@ -1,107 +1,79 @@
 <UserControl
     x:Class="InstaDM.App.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Microsoft.UI.Xaml.Controls">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <ScrollViewer Padding="24">
-        <StackPanel Spacing="16" MaxWidth="520">
+    <ScrollViewer Padding="28">
+        <StackPanel Spacing="18" MaxWidth="620">
             <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock
-                Text="Preferences stay on this PC only. Nothing is synced or uploaded."
-                TextWrapping="Wrap"
-                Opacity="0.75" />
+            <TextBlock Text="A native Windows inbox connected directly to Meta. App settings stay local."
+                       TextWrapping="Wrap"
+                       Opacity="0.7" />
 
-            <TextBlock Text="Appearance" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
-            <ComboBox
-                x:Name="appearanceBox"
-                Header="Native chrome theme"
-                SelectionChanged="OnAppearanceChanged"
-                MinWidth="240">
-                <ComboBoxItem Content="System" Tag="System" />
-                <ComboBoxItem Content="Light" Tag="Light" />
-                <ComboBoxItem Content="Dark" Tag="Dark" />
-            </ComboBox>
+            <Border Padding="18"
+                    CornerRadius="12"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Instagram account" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="Connect a Business or Creator account using an access token issued by your Meta app. Required scopes: instagram_business_basic and instagram_business_manage_messages."
+                               TextWrapping="Wrap"
+                               Opacity="0.75" />
+                    <PasswordBox x:Name="AccessTokenBox"
+                                 Header="Instagram access token"
+                                 PlaceholderText="Paste Meta-issued access token"
+                                 MaxWidth="520" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="ConnectButton"
+                                Content="Connect"
+                                Click="OnConnectClicked" />
+                        <Button x:Name="DisconnectButton"
+                                Content="Disconnect"
+                                Click="OnDisconnectClicked" />
+                    </StackPanel>
+                    <InfoBar x:Name="AccountStatusBar"
+                             IsOpen="False"
+                             IsClosable="False"
+                             Severity="Informational" />
+                    <TextBlock Text="The token is encrypted with Windows DPAPI under your Windows user and is not written to settings.json. InstaDM does not receive, proxy, or upload your token."
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Opacity="0.65" />
+                    <TextBlock Text="Meta's official messaging API does not support personal consumer accounts. Replies are also subject to Meta's messaging permissions and conversation-window rules."
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Opacity="0.65" />
+                </StackPanel>
+            </Border>
 
-            <TextBlock Text="Notifications" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
-            <ComboBox
-                x:Name="notificationBox"
-                Header="While the app is open"
-                SelectionChanged="OnNotificationChanged"
-                MinWidth="240">
-                <ComboBoxItem Content="Off" Tag="Off" />
-                <ComboBoxItem Content="Taskbar indicator only" Tag="Badge" />
-                <ComboBoxItem Content="Generic banner + indicator" Tag="Standard" />
-            </ComboBox>
-            <ComboBox
-                x:Name="pollIntervalBox"
-                Header="Check interval"
-                SelectionChanged="OnPollIntervalChanged"
-                MinWidth="240">
-                <ComboBoxItem Content="15 seconds" Tag="15" />
-                <ComboBoxItem Content="30 seconds" Tag="30" />
-                <ComboBoxItem Content="60 seconds" Tag="60" />
-                <ComboBoxItem Content="120 seconds" Tag="120" />
-            </ComboBox>
-            <TextBlock
-                Text="Banners never include names or message text. Polling stops when you close the app."
-                TextWrapping="Wrap"
-                Opacity="0.75" />
+            <Border Padding="18"
+                    CornerRadius="12"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Appearance" Style="{StaticResource SubtitleTextBlockStyle}" />
+                    <ComboBox x:Name="appearanceBox"
+                              Header="Windows theme"
+                              SelectionChanged="OnAppearanceChanged"
+                              MinWidth="240">
+                        <ComboBoxItem Content="System" Tag="System" />
+                        <ComboBoxItem Content="Light" Tag="Light" />
+                        <ComboBoxItem Content="Dark" Tag="Dark" />
+                    </ComboBox>
+                    <ToggleSwitch x:Name="immersiveToggle"
+                                  Header="Immersive fullscreen"
+                                  OffContent="Windowed"
+                                  OnContent="Fullscreen"
+                                  Toggled="OnImmersiveToggled" />
+                    <TextBlock Text="Press F11 to toggle fullscreen."
+                               FontSize="12"
+                               Opacity="0.65" />
+                </StackPanel>
+            </Border>
 
-            <TextBlock Text="Surfaces" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
-            <ToggleSwitch
-                x:Name="followRequestsToggle"
-                Header="Follow Requests (optional)"
-                OffContent="Off"
-                OnContent="On"
-                Toggled="OnFollowRequestsToggled" />
-            <TextBlock
-                Text="Applies the next time the app starts. Shared Posts stay unavailable in this release."
-                TextWrapping="Wrap"
-                Opacity="0.75" />
-
-            <ToggleSwitch
-                x:Name="blockStoriesToggle"
-                Header="Block story rings in DMs"
-                OffContent="Show rings"
-                OnContent="Blocked"
-                Toggled="OnBlockStoriesToggled" />
-            <TextBlock
-                Text="Hides glowing story affordances on DM avatars. Story URLs stay blocked either way. Cosmetic only — Instagram may drift."
-                TextWrapping="Wrap"
-                Opacity="0.75" />
-
-            <TextBlock Text="Window" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
-            <ToggleSwitch
-                x:Name="immersiveToggle"
-                Header="Immersive (fullscreen)"
-                OffContent="Windowed"
-                OnContent="Fullscreen"
-                Toggled="OnImmersiveToggled" />
-            <TextBlock
-                Text="Fullscreen hides the Windows title bar and covers the taskbar while InstaDM is focused. Exit with F11 or this toggle. The system taskbar cannot be removed in windowed mode."
-                TextWrapping="Wrap"
-                Opacity="0.75" />
-
-            <ToggleSwitch
-                x:Name="externalLinksToggle"
-                Header="Open non-Instagram links in the system browser (not yet active)"
-                OffContent="Block (default)"
-                OnContent="Reserved"
-                IsEnabled="False"
-                Toggled="OnExternalLinksToggled" />
-            <TextBlock
-                Text="External-browser handoff is disabled until it can open a bare URL with no cookies, headers, or referrer. Open Settings from the left nav, or Ctrl+, when focus is on the native shell."
-                TextWrapping="Wrap"
-                Opacity="0.75" />
-
-            <TextBlock Text="Data" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
-            <Button Content="Clear Instagram data and sign out" Click="OnClearInstagramData" />
-            <TextBlock
-                Text="Removes cookies and site data from this app's private browser profile only."
-                TextWrapping="Wrap"
-                Opacity="0.75" />
-            <Button Content="Reset app settings" Click="OnResetSettings" />
+            <Button Content="Reset app settings"
+                    HorizontalAlignment="Left"
+                    Click="OnResetSettings" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

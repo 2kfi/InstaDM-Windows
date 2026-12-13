@@ -74,7 +74,7 @@ public sealed class LocalSettingsStore
     }
 
     /// <summary>Deletes the settings file so the next Load returns defaults.
-    /// Does not touch the WebView profile.</summary>
+    /// Does not change the encrypted Meta API access token.</summary>
     public void ResetToDefaults()
     {
         lock (_gate)

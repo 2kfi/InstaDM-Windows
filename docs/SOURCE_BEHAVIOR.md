@@ -1,3 +1,5 @@
+<!-- Historical behavior specification for the former WebView2 implementation. ADR-010 supersedes this architecture; retain only as porting/regression context. -->
+
 # InstaDM for Windows — Source-Derived Behavior Specification
 
 Derived 2026-07-22 from three evidence classes:

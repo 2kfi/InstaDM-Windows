@@ -244,3 +244,29 @@ privacy impact, status.
 - **Privacy impact:** none.
 - **Alternatives rejected:** MenuFlyoutItem + `KeyboardAcceleratorTextOverride`
   ghost host (fragile outside a real flyout); keep crashing accelerator.
+
+
+---
+
+## ADR-010 — Native WinUI inbox backed by Meta Instagram Messaging API
+
+- **Date:** 2026-12-13
+- **Status:** Accepted at the user's direction; implementation and runtime verification in progress.
+- **Context:** The prior app rendered Instagram's website inside WebView2. The user requested removing the webview-only architecture and building a native inbox to reduce browser-runtime overhead and application footprint.
+- **Decision:**
+  - Keep WinUI 3 for the native Windows UI; remove WebView2 and the embedded Instagram website entirely.
+  - Use Meta's documented Instagram Messaging API with Instagram Login and direct HTTPS requests to graph.instagram.com (API version v27.0).
+  - Support only eligible Instagram Professional accounts (Business or Creator). Personal consumer accounts are not supported by this API.
+  - The first connection flow accepts a Meta-issued access token from the user. It does not collect an Instagram password or 2FA code and does not yet implement OAuth redirect/consent or automatic token refresh.
+  - Store the access token separately from settings using Windows DPAPI user-scope protection under %LOCALAPPDATA%\\InstaDM. Send it only as an Authorization bearer credential to Meta's official API; never in a URL.
+  - Keep messages, usernames, participant identifiers, and attachment metadata in memory for the native UI only; do not persist or log them.
+  - Keep tests synthetic and use an injectable HttpClient handler.
+- **Alternatives rejected:**
+  - Retaining WebView2: conflicts with the user's explicit request for a native client and reduced browser-runtime dependency.
+  - Reading Instagram's page DOM or reverse-engineering private endpoints: undocumented, brittle, and outside the supported API boundary.
+  - Adding a relay/backend: unnecessary and expands the privacy and operational attack surface.
+- **Consequences and limitations:**
+  - Professional-account eligibility, Meta app configuration, permissions, App Review, messaging rules, recipient eligibility, and rate limits remain controlled by Meta.
+  - The current implementation is a native text-first foundation. OAuth onboarding, token refresh, rich media/attachments, notifications, multi-account support, and complete Windows runtime validation remain follow-up work.
+  - The earlier WebView architecture and its ADRs remain in this log as historical decisions; ADR-010 supersedes ADR-005 through ADR-008 where they conflict with the native API architecture.
+- **Privacy impact:** Removes the browser runtime and makes the app's network integration explicit and narrow. It introduces local token storage, which is protected at rest with DPAPI and covered by the updated threat model.
