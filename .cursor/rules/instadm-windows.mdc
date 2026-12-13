@@ -5,9 +5,9 @@ alwaysApply: true
 
 # InstaDM Windows — Mandatory Rules
 
-Before work, read \`AGENTS.md\`, \`docs/HANDOFF.md\`,
-\`docs/IMPLEMENTATION_PLAN.md\`, \`docs/DECISIONS.md\`, and
-\`docs/PRIVACY_THREAT_MODEL.md\`; inspect Git status and the current branch.
+Before work, read `AGENTS.md`, `docs/HANDOFF.md`,
+`docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, and
+`docs/PRIVACY_THREAT_MODEL.md`; inspect Git status and the current branch.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ Before work, read \`AGENTS.md\`, \`docs/HANDOFF.md\`,
   consumer accounts are not supported by this official API.
 - No WebView2, embedded browser, DOM reads, web scraping, private endpoints,
   or reverse-engineered APIs.
-- Use direct HTTPS requests to \`graph.instagram.com\`; no proxy, relay, or
+- Use direct HTTPS requests to `graph.instagram.com`; no proxy, relay, or
   third-party backend.
 - Initial token onboarding accepts a user-provided Meta-issued access token.
   Do not collect Instagram passwords or 2FA codes.
@@ -39,8 +39,8 @@ Before work, read \`AGENTS.md\`, \`docs/HANDOFF.md\`,
 
 - Keep Core logic cross-platform and testable; Windows integrations live in
   the WinUI app.
-- Run \`dotnet test tests/InstaDM.Core.Tests/InstaDM.Core.Tests.csproj -c Release\`
-  and \`tools/privacy-audit.ps1\` before committing.
+- Run `dotnet test tests/InstaDM.Core.Tests/InstaDM.Core.Tests.csproj -c Release`
+  and `tools/privacy-audit.ps1` before committing.
 - Windows CI is authoritative for WinUI compilation; never claim a Windows
   build or interactive test ran without evidence.
 - Update architecture, privacy, network audit, test matrix, and handoff docs

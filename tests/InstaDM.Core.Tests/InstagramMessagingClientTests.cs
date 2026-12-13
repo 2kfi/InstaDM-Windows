@@ -105,6 +105,15 @@ public sealed class InstagramMessagingClientTests
         Assert.AreEqual(HttpMethod.Post, handler.LastMethod);
     }
 
+
+    [TestMethod]
+    public void Constructor_RejectsNonMetaBaseAddress()
+    {
+        using var http = new HttpClient { BaseAddress = new Uri("https://example.invalid/") };
+        Assert.ThrowsException<ArgumentException>(
+            () => new InstagramMessagingClient("synthetic-token", http));
+    }
+
     [TestMethod]
     public void Constructor_RejectsAnEmptyToken()
     {

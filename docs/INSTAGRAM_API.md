@@ -23,7 +23,7 @@ The exact fields/scopes must be rechecked against the current Meta documentation
 ## Token handling
 
 - The first UI flow accepts a token issued by the user's Meta developer app.
-- Store the token using Windows DPAPI user-scope protection under `%LOCALAPPDATA%\\InstaDM`.
+- Store the token using Windows DPAPI user-scope protection under `%LOCALAPPDATA%\InstaDM`.
 - Send the token only as an Authorization bearer header to `graph.instagram.com`.
 - Never place the token in URL parameters, settings JSON, logs, diagnostics, CI, or Git.
 - Do not collect Instagram passwords or 2FA codes.

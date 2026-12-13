@@ -2,8 +2,9 @@
 
 1. **Last updated:** 2026-12-13
 2. **Current architecture:** WinUI 3 native UI + Meta Instagram Messaging API
-   with Instagram Login. The former WebView2 implementation is being removed.
-3. **Current branch:** \`feat/native-instagram-inbox\` (in \`2kfi/InstaDM-Windows\`).
+   with Instagram Login. The former WebView2 implementation has been removed.
+3. **Current branch:** `feat/native-instagram-inbox` (in `2kfi/InstaDM-Windows`).
+   **Pull request:** draft PR #1 — https://github.com/2kfi/InstaDM-Windows/pull/1.
 4. **Product scope:** Professional Instagram accounts (Business or Creator)
    only; personal consumer accounts are not supported by the official API.
 5. **Implemented in this migration:** native inbox/conversation views; API
@@ -18,5 +19,6 @@
 8. **Build/test status:** not run in this environment. Container has no .NET
    SDK and Windows XAML compilation requires Windows. Validate through
    windows-latest CI; do not represent this as passed.
-9. **Next action:** run CI, fix compiler/test issues, then complete the
+9. **CI status:** no Actions run or check status has been reported for this commit yet.
+10. **Next action:** get Windows CI running, fix compiler/test issues, then complete the
    Windows-only UI/DPAPI/network checks before release.

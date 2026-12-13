@@ -145,6 +145,7 @@ public sealed class LocalSecretStore
         public IntPtr Data;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CryptProtectData(
@@ -167,6 +168,7 @@ public sealed class LocalSecretStore
         int flags,
         out DataBlob dataOut);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
     private static extern IntPtr LocalFree(IntPtr memory);
 }

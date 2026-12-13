@@ -210,7 +210,9 @@ public sealed class InstagramMessagingClient : IDisposable
         JsonElement conversation,
         string ownUserId)
     {
-        if (!conversation.TryGetProperty("participants", out var participants) ||
+        if (conversation.ValueKind != JsonValueKind.Object ||
+            !conversation.TryGetProperty("participants", out var participants) ||
+            participants.ValueKind != JsonValueKind.Object ||
             !participants.TryGetProperty("data", out var data) ||
             data.ValueKind != JsonValueKind.Array)
         {
@@ -233,6 +235,7 @@ public sealed class InstagramMessagingClient : IDisposable
     }
 
     private static bool HasData(JsonElement item, string propertyName) =>
+        item.ValueKind == JsonValueKind.Object &&
         item.TryGetProperty(propertyName, out var value) &&
         value.ValueKind == JsonValueKind.Object &&
         value.TryGetProperty("data", out var data) &&
@@ -241,7 +244,8 @@ public sealed class InstagramMessagingClient : IDisposable
 
     private static string? ReadNestedString(JsonElement item, string parent, string child)
     {
-        return item.TryGetProperty(parent, out var nested)
+        return item.ValueKind == JsonValueKind.Object &&
+               item.TryGetProperty(parent, out var nested)
             ? ReadString(nested, child)
             : null;
     }

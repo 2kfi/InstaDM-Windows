@@ -1,7 +1,7 @@
 # InstaDM for Windows — Test Matrix
 
-Status legend: \`PASS\` | \`FAIL\` | \`NOT RUN\` |
-\`NOT RUN - WINDOWS ENVIRONMENT REQUIRED\` | \`MANUAL ONLY\`
+Status legend: `PASS` | `FAIL` | `NOT RUN` |
+`NOT RUN - WINDOWS ENVIRONMENT REQUIRED` | `MANUAL ONLY`
 
 All automated tests use synthetic tokens, fake HTTP handlers, and fabricated
 responses. No test signs into Instagram or accesses real account data.

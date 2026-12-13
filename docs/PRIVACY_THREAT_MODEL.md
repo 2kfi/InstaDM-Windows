@@ -19,18 +19,18 @@ historical context and are superseded where they conflict with ADR-010.
 
 ## 2. Trust boundaries
 
-\`\`\`
+```
 [User]
   ⇅
 [Native WinUI 3 application]
-  ├── DPAPI user-scope token blob under %LOCALAPPDATA%\\InstaDM
+  ├── DPAPI user-scope token blob under %LOCALAPPDATA%\InstaDM
   └── HTTPS Authorization: Bearer <token>
           ⇅
    [graph.instagram.com — Meta official Instagram API]
-\`\`\`
+```
 
 - **B1 — App ⇄ Meta API:** Instagram data requests go directly to the
-  documented \`graph.instagram.com\` endpoint over HTTPS.
+  documented `graph.instagram.com` endpoint over HTTPS.
 - **B2 — Token ⇄ local storage:** plaintext access tokens exist only in app
   memory while connecting/requesting; at-rest storage uses Windows DPAPI with
   user scope. Never use roaming settings or sync folders.

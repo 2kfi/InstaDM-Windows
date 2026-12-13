@@ -8,7 +8,7 @@ network boundary; it does not claim runtime verification has completed.
 
 ## Expected app-owned traffic
 
-- **Allowed:** HTTPS API requests to \`graph.instagram.com\` for profile,
+- **Allowed:** HTTPS API requests to `graph.instagram.com` for profile,
   conversation, and message operations supported by the current feature set.
 - **Not allowed:** Instagram website pages, WebView2/Edge runtime traffic,
   Facebook Graph API traffic not required by Instagram Login, third-party API
@@ -38,7 +38,7 @@ as query parameters.
 
 ### A. Meta Instagram API endpoints
 
-None recorded yet — expected: \`graph.instagram.com\`. Validate against the
+None recorded yet — expected: `graph.instagram.com`. Validate against the
 actual API version and permissions used by the release build.
 
 ### B. Non-Meta app-owned destinations
@@ -54,8 +54,8 @@ to excuse a connection initiated by the application.
 
 ## Current request configuration
 
-- API host: \`https://graph.instagram.com/\`
-- Graph API version: \`v27.0\`
+- API host: `https://graph.instagram.com/`
+- Graph API version: `v27.0`
 - Authentication: Authorization bearer header.
 - Token storage: DPAPI user scope, local app-data directory.
 - No browser runtime or embedded website is used.

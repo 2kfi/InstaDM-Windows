@@ -19,8 +19,8 @@ developer app. It does not ask for your Instagram password, and it does not
 yet implement the OAuth redirect/consent flow. The app requires these Instagram
 Login permissions for its current feature set:
 
-- \`instagram_business_basic\`
-- \`instagram_business_manage_messages\`
+- `instagram_business_basic`
+- `instagram_business_manage_messages`
 
 Meta controls app setup, review, permission grants, conversation eligibility,
 rate limits, and messaging-window rules. Merely pasting a token does not bypass
@@ -32,9 +32,9 @@ those requirements.
 - Conversation list and local username filtering.
 - Native message timeline with incoming/outgoing alignment.
 - User-triggered text replies.
-- Direct HTTPS requests to Meta's official \`graph.instagram.com\` API.
+- Direct HTTPS requests to Meta's official `graph.instagram.com` API.
 - Access token protected at rest using Windows DPAPI user scope.
-- Settings stored locally under \`%LOCALAPPDATA%\\InstaDM\`.
+- Settings stored locally under `%LOCALAPPDATA%\InstaDM`.
 - No embedded browser, WebView2 runtime, DOM scraping, analytics, or app
   backend.
 
@@ -53,7 +53,7 @@ those requirements.
 ## Requirements
 
 - Windows 10 version 1809+ or Windows 11, x64 or ARM64.
-- .NET SDK pinned by \`global.json\`.
+- .NET SDK pinned by `global.json`.
 - A Meta developer app configured for Instagram Login.
 - An Instagram Professional (Business or Creator) account with access to the
   app's required permissions.
@@ -61,8 +61,8 @@ those requirements.
 ## Connect an account
 
 1. Configure a Meta developer app for Instagram Login and the Instagram API.
-2. Enable the permissions \`instagram_business_basic\` and
-   \`instagram_business_manage_messages\`, completing any review or access
+2. Enable the permissions `instagram_business_basic` and
+   `instagram_business_manage_messages`, completing any review or access
    requirements Meta applies to your app.
 3. Generate an access token for the Professional account using Meta's official
    developer tooling and consent flow.
@@ -78,18 +78,18 @@ terminal output, or chat messages. Disconnect removes the encrypted token.
 
 Core logic and synthetic API tests:
 
-\`\`\`powershell
+```powershell
 dotnet test tests/InstaDM.Core.Tests/InstaDM.Core.Tests.csproj -c Release
-\`\`\`
+```
 
 Build the Windows application:
 
-\`\`\`powershell
+```powershell
 dotnet publish src/InstaDM.App/InstaDM.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64
-\`\`\`
+```
 
 The app is Windows-only; Core and tests can also be built on other .NET
-platforms. CI builds the app on \`windows-latest\`.
+platforms. CI builds the app on `windows-latest`.
 
 ## Privacy and security
 
@@ -102,9 +102,9 @@ platforms. CI builds the app on \`windows-latest\`.
   crash upload, or app-controlled update server.
 - Tests use synthetic responses and never contact Instagram.
 
-See [\`docs/PRIVACY_THREAT_MODEL.md\`](docs/PRIVACY_THREAT_MODEL.md),
-[\`docs/NETWORK_AUDIT.md\`](docs/NETWORK_AUDIT.md), and
-[\`SECURITY.md\`](SECURITY.md).
+See [`docs/PRIVACY_THREAT_MODEL.md`](docs/PRIVACY_THREAT_MODEL.md),
+[`docs/NETWORK_AUDIT.md`](docs/NETWORK_AUDIT.md), and
+[`SECURITY.md`](SECURITY.md).
 
 ## Disclaimer
 

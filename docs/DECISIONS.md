@@ -258,7 +258,7 @@ privacy impact, status.
   - Use Meta's documented Instagram Messaging API with Instagram Login and direct HTTPS requests to graph.instagram.com (API version v27.0).
   - Support only eligible Instagram Professional accounts (Business or Creator). Personal consumer accounts are not supported by this API.
   - The first connection flow accepts a Meta-issued access token from the user. It does not collect an Instagram password or 2FA code and does not yet implement OAuth redirect/consent or automatic token refresh.
-  - Store the access token separately from settings using Windows DPAPI user-scope protection under %LOCALAPPDATA%\\InstaDM. Send it only as an Authorization bearer credential to Meta's official API; never in a URL.
+  - Store the access token separately from settings using Windows DPAPI user-scope protection under %LOCALAPPDATA%\InstaDM. Send it only as an Authorization bearer credential to Meta's official API; never in a URL.
   - Keep messages, usernames, participant identifiers, and attachment metadata in memory for the native UI only; do not persist or log them.
   - Keep tests synthetic and use an injectable HttpClient handler.
 - **Alternatives rejected:**

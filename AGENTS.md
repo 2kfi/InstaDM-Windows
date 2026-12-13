@@ -17,9 +17,9 @@ Instagram password or implement the full OAuth consent redirect.
 
 ## Mandatory session procedure
 
-1. Read this file, \`.cursor/rules/instadm-windows.mdc\`, \`docs/HANDOFF.md\`,
-   \`docs/IMPLEMENTATION_PLAN.md\`, \`docs/DECISIONS.md\`, and
-   \`docs/PRIVACY_THREAT_MODEL.md\`.
+1. Read this file, `.cursor/rules/instadm-windows.mdc`, `docs/HANDOFF.md`,
+   `docs/IMPLEMENTATION_PLAN.md`, `docs/DECISIONS.md`, and
+   `docs/PRIVACY_THREAT_MODEL.md`.
 2. Inspect the current branch, recent commits, working tree, and existing
    changes before editing.
 3. Treat code and tests as authoritative over stale status prose.
@@ -35,7 +35,7 @@ Instagram password or implement the full OAuth consent redirect.
 - Use only Meta's documented Instagram APIs for Instagram data. No private,
   reverse-engineered, scraped, or undocumented endpoints.
 - Instagram API traffic must go directly from the app to the official
-  \`graph.instagram.com\` host over HTTPS. No proxy, relay, developer server,
+  `graph.instagram.com` host over HTTPS. No proxy, relay, developer server,
   third-party backend, or tunnel.
 - Never collect Instagram passwords or 2FA codes.
 - Never log, print, serialize, or transmit access tokens except as the
@@ -43,7 +43,7 @@ Instagram password or implement the full OAuth consent redirect.
 - Never put access tokens in URLs, query strings, diagnostics, crash reports,
   settings JSON, command arguments, CI variables, Git commits, or support logs.
 - Persist a user-provided access token only as a Windows DPAPI user-scope
-  protected blob under \`%LOCALAPPDATA%\\InstaDM\`. Plaintext must not be written
+  protected blob under `%LOCALAPPDATA%\InstaDM`. Plaintext must not be written
   to disk. Keep token handling out of view models and logs.
 - Message text, usernames, contact identifiers, attachments, and API response
   bodies may exist in memory only as required to display or send the selected
@@ -71,21 +71,21 @@ Instagram password or implement the full OAuth consent redirect.
 ## Code organization
 
 - Pure models, API request/response handling, and policy logic belong in
-  \`src/InstaDM.Core\` where practical and testable without Windows.
+  `src/InstaDM.Core` where practical and testable without Windows.
 - WinUI views, DPAPI, and Windows-only integration belong in
-  \`src/InstaDM.App\`.
-- Keep HTTP request construction injectable through \`HttpClient\` so tests can
+  `src/InstaDM.App`.
+- Keep HTTP request construction injectable through `HttpClient` so tests can
   use synthetic handlers and never reach the network.
-- Keep local preferences in \`LocalSettingsStore\`; keep secrets in
-  \`LocalSecretStore\`. Never merge those stores.
+- Keep local preferences in `LocalSettingsStore`; keep secrets in
+  `LocalSecretStore`. Never merge those stores.
 
 ## Validation and release
 
-- Core tests run cross-platform with \`dotnet test\`.
-- The WinUI app must build on \`windows-latest\` CI.
+- Core tests run cross-platform with `dotnet test`.
+- The WinUI app must build on `windows-latest` CI.
 - CI must not receive Instagram credentials, tokens, message data, or account
   state; no such secrets are needed for any test.
 - Static scanning is a tripwire, not proof of runtime behavior. Complete the
   runtime network audit on a Windows Release build before release.
-- Record unavailable validation honestly as \`NOT RUN - WINDOWS ENVIRONMENT
-  REQUIRED\`.
+- Record unavailable validation honestly as `NOT RUN - WINDOWS ENVIRONMENT
+  REQUIRED`.

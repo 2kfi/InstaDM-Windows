@@ -1,4 +1,4 @@
-using InstaDM.Core.Navigation;
+using InstaDM.Core.Instagram;
 
 namespace InstaDM.Core.Tests;
 
@@ -6,10 +6,9 @@ namespace InstaDM.Core.Tests;
 public sealed class SmokeTests
 {
     [TestMethod]
-    public void SurfaceTaxonomy_ContainsFailClosedDefault()
+    public void InstagramApiClient_UsesOfficialVersionedMetaHost()
     {
-        // Malformed must be the first (default) enum member so an
-        // uninitialized surface can never accidentally read as allowed.
-        Assert.AreEqual(InstagramSurface.Malformed, default(InstagramSurface));
+        Assert.AreEqual("v27.0", InstagramMessagingClient.ApiVersion);
+        Assert.AreEqual("https://graph.instagram.com/", InstagramMessagingClient.ApiBaseAddress);
     }
 }
