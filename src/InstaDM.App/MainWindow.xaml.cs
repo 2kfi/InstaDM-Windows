@@ -1,5 +1,7 @@
+using InstaDM.Core.Instagram;
 using InstaDM.Core.Lifecycle;
 using InstaDM.Core.Settings;
+using System.ComponentModel;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -11,15 +13,9 @@ using CoreVirtualKeyStates = Windows.UI.Core.CoreVirtualKeyStates;
 
 namespace InstaDM.App;
 
-/// <summary>
-/// Single main window: Messages + Settings. Closing it shuts down owned
-/// timers/watchers and ends the process — no tray residual.
-/// </summary>
 public sealed partial class MainWindow : Window
 {
-    /// <summary>Win32 VK_OEM_COMMA — not a named <see cref="VirtualKey"/> member.</summary>
     private const int VkOemComma = 0xBC;
-
     private readonly LocalSettingsStore _store;
     private readonly AppLifecycleCoordinator _lifecycle;
     private AppSettings _settings;
@@ -34,23 +30,19 @@ public sealed partial class MainWindow : Window
 
         InitializeComponent();
         AppWindow.Title = "InstaDM";
-        AppWindow.Resize(new SizeInt32(1100, 760));
+        AppWindow.Resize(new SizeInt32(1200, 800));
         ApplyMinSize();
         ApplyAppearance(_settings.Appearance);
-        RequestsItem.Visibility = _settings.FollowRequestsEnabled
-            ? Visibility.Visible
-            : Visibility.Collapsed;
 
-        SettingsPane.Bind(_settings);
+        SettingsPane.Bind(_settings, App.Current.ConnectedProfile is { } profile
+            ? "@" + profile.Username
+            : null);
         SettingsPane.SettingsChanged += OnSettingsChanged;
-        SettingsPane.ClearInstagramDataRequested += async (_, _) =>
-            await MessagesHost.ClearInstagramDataAsync();
+        SettingsPane.ConnectRequested += OnConnectRequested;
+        SettingsPane.DisconnectRequested += OnDisconnectRequested;
         SettingsPane.ResetSettingsRequested += OnResetSettings;
+        MessagesPane.OpenSettingsRequested += (_, _) => SelectNavTag("settings");
 
-        // Never register KeyboardAccelerator for OEM comma (VK 0xBC).
-        // WinUI crashes in GetResourceStringIdFromVirtualKey for that key
-        // (microsoft-ui-xaml#708) — v1.1.0 black title-bar-only window.
-        // Ctrl+, is handled in KeyDown instead. F11 is a named VirtualKey.
         if (Content is UIElement root)
         {
             root.KeyDown += OnRootKeyDown;
@@ -60,13 +52,11 @@ public sealed partial class MainWindow : Window
         immersiveAccel.Invoked += OnToggleImmersiveAccelerator;
         Content.KeyboardAccelerators.Add(immersiveAccel);
 
-        // SetPresenter before Activate can black-screen / tear down chrome.
-        // Apply immersive only after the first Activated.
         Activated += OnFirstActivated;
         Closed += OnClosed;
     }
 
-    private void OnFirstActivated(object sender, Microsoft.UI.Xaml.WindowActivatedEventArgs args)
+    private async void OnFirstActivated(object sender, WindowActivatedEventArgs args)
     {
         if (_windowActivated)
         {
@@ -76,21 +66,24 @@ public sealed partial class MainWindow : Window
         _windowActivated = true;
         Activated -= OnFirstActivated;
         ApplyImmersiveChrome(_settings.ImmersiveChrome);
+        await MessagesPane.RefreshAsync();
+        if (App.Current.ConnectedProfile is { } profile)
+        {
+            SettingsPane.SetAccountStatus("@" + profile.Username);
+        }
     }
 
     private void ApplyMinSize()
     {
-        // ~800x600 baseline from the macOS app; WinUI OverlappedPresenter.
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = 800;
-            presenter.PreferredMinimumHeight = 600;
+            presenter.PreferredMinimumWidth = 900;
+            presenter.PreferredMinimumHeight = 620;
         }
     }
 
     private void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        // Ctrl+, — OEM comma must not use KeyboardAccelerator (WinUI #708).
         var controlDown = InputKeyboardSource
             .GetKeyStateForCurrentThread(VirtualKey.Control)
             .HasFlag(CoreVirtualKeyStates.Down);
@@ -102,11 +95,15 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnToggleImmersiveAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private void OnToggleImmersiveAccelerator(
+        KeyboardAccelerator sender,
+        KeyboardAcceleratorInvokedEventArgs args)
     {
         _settings.ImmersiveChrome = !_settings.ImmersiveChrome;
         _store.Save(_settings);
-        SettingsPane.Bind(_settings);
+        SettingsPane.Bind(_settings, App.Current.ConnectedProfile is { } profile
+            ? "@" + profile.Username
+            : null);
         ApplyImmersiveChrome(_settings.ImmersiveChrome);
         args.Handled = true;
     }
@@ -123,30 +120,51 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    private void OnNavSelectionChanged(
+        NavigationView sender,
+        NavigationViewSelectionChangedEventArgs args)
     {
         var tag = (args.SelectedItem as NavigationViewItem)?.Tag as string;
         var showSettings = tag == "settings";
         SettingsPane.Visibility = showSettings ? Visibility.Visible : Visibility.Collapsed;
-        MessagesHost.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
-
-        if (tag == "requests" && _settings.FollowRequestsEnabled)
-        {
-            MessagesHost.NavigateToFollowRequests();
-            MessagesHost.Visibility = Visibility.Visible;
-            SettingsPane.Visibility = Visibility.Collapsed;
-        }
+        MessagesPane.Visibility = showSettings ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private async void OnSettingsChanged(object? sender, EventArgs e)
+    private void OnSettingsChanged(object? sender, EventArgs e)
     {
         _store.Save(_settings);
         ApplyAppearance(_settings.Appearance);
         ApplyImmersiveChrome(_settings.ImmersiveChrome);
-        RequestsItem.Visibility = _settings.FollowRequestsEnabled
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        await MessagesHost.ApplyStoryBlockCssAsync(_settings.BlockStoriesInDm);
+    }
+
+    private async void OnConnectRequested(string token)
+    {
+        SettingsPane.SetConnecting(true);
+        try
+        {
+            var profile = await App.Current.ConnectInstagramAsync(token);
+            SettingsPane.SetAccountStatus("@" + profile.Username);
+            SelectNavTag("inbox");
+            await MessagesPane.RefreshAsync();
+        }
+        catch (Exception ex) when (ex is InstagramApiException or
+                                   HttpRequestException or InvalidDataException or
+                                   System.Security.Cryptography.CryptographicException or
+                                   Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            SettingsPane.SetConnectionError(ex.Message);
+        }
+        finally
+        {
+            SettingsPane.SetConnecting(false);
+        }
+    }
+
+    private async void OnDisconnectRequested(object? sender, EventArgs e)
+    {
+        App.Current.DisconnectInstagram();
+        SettingsPane.Bind(_settings, null);
+        await MessagesPane.RefreshAsync();
     }
 
     private void OnResetSettings(object? sender, EventArgs e)
@@ -154,11 +172,11 @@ public sealed partial class MainWindow : Window
         _store.ResetToDefaults();
         _settings = _store.Load();
         App.Current.ReplaceSettings(_settings);
-        SettingsPane.Bind(_settings);
+        SettingsPane.Bind(_settings, App.Current.ConnectedProfile is { } profile
+            ? "@" + profile.Username
+            : null);
         ApplyAppearance(_settings.Appearance);
         ApplyImmersiveChrome(_settings.ImmersiveChrome);
-        RequestsItem.Visibility = Visibility.Collapsed;
-        _ = MessagesHost.ApplyStoryBlockCssAsync(_settings.BlockStoriesInDm);
     }
 
     private void ApplyAppearance(AppearancePreference preference)
@@ -174,10 +192,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Fullscreen covers the Windows title bar and taskbar while
-    /// focused. Windowed restores the standard overlapped chrome. The OS
-    /// taskbar cannot be permanently removed outside fullscreen. Must not
-    /// run before the window's first <see cref="Activated"/>.</summary>
     private void ApplyImmersiveChrome(bool immersive)
     {
         if (!_windowActivated)
@@ -204,7 +218,7 @@ public sealed partial class MainWindow : Window
     private void OnClosed(object sender, WindowEventArgs args)
     {
         _lifecycle.Shutdown();
-        // Closing the last window ends the app (no tray).
+        App.Current.Shutdown();
         Application.Current.Exit();
     }
 }

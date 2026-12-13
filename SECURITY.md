@@ -2,38 +2,29 @@
 
 ## Reporting a vulnerability
 
-If you believe you have found a security or privacy issue in InstaDM for
-Windows, please open a **private** security advisory on GitHub (Security →
-Advisories → New draft advisory) or contact the maintainer through GitHub.
+Open a private GitHub security advisory where possible. Do not put secrets or account information in a public issue or pull request.
 
-**Do not** include any of the following in issues, advisories, PRs, or logs:
+Never include:
+- Instagram passwords or 2FA codes
+- Meta access tokens, refresh tokens, app secrets, or Authorization headers
+- Message text, usernames, participant IDs, media, or account screenshots
+- Packet captures, HAR files, raw API response bodies, or local app-data files
 
-- Instagram credentials or 2FA codes
-- Cookie values, session tokens, CSRF tokens, or auth headers
-- Message content, sender names, usernames, media, or screenshots of an
-  account
-- Packet captures, HAR files, or full sensitive URLs
-- Contents of `%LOCALAPPDATA%\InstaDM` or the WebView2 user-data folder
-
-Describe the issue with synthetic fixtures and coarse categories only
-(for example: “session cookie existence check incorrectly logged a value”).
+Describe problems using synthetic API payloads and fake identifiers.
 
 ## Scope
 
-In scope: this repository’s application-owned code, settings storage, WebView2
-host configuration, containment guard, CI, and documentation claims.
+In scope: native WinUI views, Meta API request handling, token storage, local settings, dependency/build configuration, and privacy/security documentation.
 
-Out of scope: Instagram/Meta’s own web client behavior, independent Windows
-OS services, and WebView2/Edge runtime behavior that the app cannot disable
-(tracked in `docs/NETWORK_AUDIT.md` and release-blocking until resolved).
+The application uses Meta's documented Instagram Messaging API with Instagram Login. It does not embed the Instagram website, inspect DOM content, or use private/reverse-engineered endpoints.
 
-## Privacy promise
+## Token and message handling
 
-Application-owned data must stay on the user’s machine. The only intended
-network traffic from app-owned processes is first-party Instagram/Meta traffic
-from the embedded official web client. There is no analytics, telemetry SDK,
-crash upload, remote logging, cloud sync, remote config, push backend, or
-auto-updater in this codebase. See `docs/PRIVACY_THREAT_MODEL.md`.
+- Access tokens are stored at rest using Windows DPAPI user-scope protection.
+- Tokens must never appear in query strings, settings JSON, logs, diagnostics, support bundles, Git history, or CI.
+- Message data is fetched directly from Meta and held in memory for display; it is not persisted or logged by the application.
+- No third-party backend, proxy, analytics, telemetry, cloud sync, or crash upload is permitted.
 
-The stronger claim that **runtime** traffic is only Instagram/Meta is made
-only after `docs/NETWORK_AUDIT.md` is completed for a Release build.
+## Supported accounts
+
+The official API supports eligible Professional Instagram accounts (Business or Creator), not ordinary personal consumer accounts. Report API permission and access issues without including token or account data.

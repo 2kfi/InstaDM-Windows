@@ -244,3 +244,78 @@ privacy impact, status.
 - **Privacy impact:** none.
 - **Alternatives rejected:** MenuFlyoutItem + `KeyboardAcceleratorTextOverride`
   ghost host (fragile outside a real flyout); keep crashing accelerator.
+
+
+---
+
+## ADR-010 — Native WinUI inbox backed by Meta Instagram Messaging API
+
+- **Date:** 2026-12-13
+- **Status:** Accepted at the user's direction; implementation and runtime verification in progress.
+- **Context:** The prior app rendered Instagram's website inside WebView2. The user requested removing the webview-only architecture and building a native inbox to reduce browser-runtime overhead and application footprint.
+- **Decision:**
+  - Keep WinUI 3 for the native Windows UI; remove WebView2 and the embedded Instagram website entirely.
+  - Use Meta's documented Instagram Messaging API with Instagram Login and direct HTTPS requests to graph.instagram.com (API version v27.0).
+  - Support only eligible Instagram Professional accounts (Business or Creator). Personal consumer accounts are not supported by this API.
+  - The first connection flow accepts a Meta-issued access token from the user. It does not collect an Instagram password or 2FA code and does not yet implement OAuth redirect/consent or automatic token refresh.
+  - Store the access token separately from settings using Windows DPAPI user-scope protection under %LOCALAPPDATA%\InstaDM. Send it only as an Authorization bearer credential to Meta's official API; never in a URL.
+  - Keep messages, usernames, participant identifiers, and attachment metadata in memory for the native UI only; do not persist or log them.
+  - Keep tests synthetic and use an injectable HttpClient handler.
+- **Alternatives rejected:**
+  - Retaining WebView2: conflicts with the user's explicit request for a native client and reduced browser-runtime dependency.
+  - Reading Instagram's page DOM or reverse-engineering private endpoints: undocumented, brittle, and outside the supported API boundary.
+  - Adding a relay/backend: unnecessary and expands the privacy and operational attack surface.
+- **Consequences and limitations:**
+  - Professional-account eligibility, Meta app configuration, permissions, App Review, messaging rules, recipient eligibility, and rate limits remain controlled by Meta.
+  - The current implementation is a native text-first foundation. OAuth onboarding, token refresh, rich media/attachments, notifications, multi-account support, and complete Windows runtime validation remain follow-up work.
+  - The earlier WebView architecture and its ADRs remain in this log as historical decisions; ADR-010 supersedes ADR-005 through ADR-008 where they conflict with the native API architecture.
+- **Privacy impact:** Removes the browser runtime and makes the app's network integration explicit and narrow. It introduces local token storage, which is protected at rest with DPAPI and covered by the updated threat model.
+
+
+---
+
+## ADR-011 — Preserve real login and group-chat requirements
+
+- **Date:** 2026-12-13
+- **Status:** Requirements accepted; architecture resolution pending.
+- **Context:** The product must retain its real Instagram login flow and group
+  chats. The native API prototype replaced the old session-based web client
+  with a pasted-token control and a Professional-account messaging API.
+- **Verified constraints:**
+  - Meta's Business Login for Instagram redirects an authorization code to a
+    registered redirect URI. Code exchange requires the Instagram App ID and
+    App Secret.
+  - The long-lived-token exchange explicitly must run in server-side code;
+    Meta says the App Secret must not be exposed in client code, shipped in an
+    app binary, or stored on a device.
+  - Meta's official Instagram Messaging API collection states that group
+    messaging is not supported and a Professional account can converse with
+    one customer per conversation.
+  - Instagram API with Instagram Login is for Professional (Business or
+    Creator) accounts, not ordinary personal consumer accounts.
+- **Decision:**
+  - A pasted token is not accepted as the final sign-in UX. Implement
+    official Business Login with state validation, token exchange, expiry,
+    refresh, disconnect, and reauthorization.
+  - Do not embed the Instagram App Secret in the Windows app. A confidential
+    token-exchange component is required if this OAuth flow is selected.
+  - Group chats and intended consumer-account coverage remain required product
+    features; the API-only branch is not considered feature-complete.
+  - Keep PR #1 in draft until a supported feature-preserving architecture is
+    selected.
+  - Do not use scraping, DOM extraction, private endpoints, or
+    reverse-engineered APIs to evade Meta's documented limitations.
+- **Options requiring a product decision:**
+  1. Hybrid native/API + official Instagram web experience for the account
+     types and group conversations the API cannot expose. This keeps a
+     browser runtime available and reduces the performance win.
+  2. Stay API-only and consciously accept the loss of personal-account and
+     group-chat support. This does not preserve the existing product feature
+     set.
+  3. Pause the native API migration until Meta supports the required account
+     and conversation types through an official API.
+- **Privacy impact:** A token-exchange component would receive authorization
+  codes and temporarily handle tokens. Its purpose, retention, trust boundary,
+  single-use token handoff, and data deletion must be specified and reviewed
+  before implementation. It must not proxy message traffic or retain message
+  content.

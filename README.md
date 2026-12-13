@@ -1,169 +1,127 @@
 # InstaDM for Windows
 
-A native Windows app that's meant to give you Instagram **messaging and
-nothing else** — direct messages and group chats, without the feed, reels,
-explore, or stories. Inspired by
-[InstaDM for macOS](https://github.com/rquader/InstaDM).
+A focused **native Windows Instagram inbox**: direct messages in a WinUI 3
+desktop interface, without the feed, Reels, Explore, or Stories.
 
-## What it is
+The application no longer embeds Instagram's website. It uses Meta's
+documented Instagram Messaging API with Instagram Login, and the message
+experience is rendered by native WinUI controls.
 
-A small WinUI 3 app that embeds Instagram's web client in **WebView2** and
-enforces a **layered** navigation policy: a C# URL allowlist in
-`NavigationPolicy` plus a document-start JavaScript guard that blocks SPA
-click/`history.pushState` leaks Instagram's React bundle would otherwise
-slip past native navigation events. Anything outside direct-messaging paths
-(plus login / challenge / internal AJAX) stays blocked. Posts and reels
-shared in your messages still render inline in the thread when Instagram
-itself shows them there.
+## Account support and important limitation
 
-- **Privacy**: everything the app owns stays on your PC. The WebView profile
-  lives under `%LOCALAPPDATA%\InstaDM\WebView2`; settings live in
-  `%LOCALAPPDATA%\InstaDM\settings.json`. No analytics, no telemetry SDKs, no
-  crash upload, no cloud sync, no auto-updater.
-- **Dependencies**: Windows App SDK + WebView2 only (first-party). No
-  third-party NuGet packages in the shipped app.
-- **Lifecycle**: standard Windows app. Closing the window quits. Nothing
-  runs in the background.
+The official Instagram Messaging API is available to **Professional accounts
+(Business or Creator)**. It does **not** provide messaging access for ordinary
+personal consumer accounts. A Meta developer app and the relevant permissions
+are required.
 
-## Requirements
+The current branch contains a temporary developer token-entry flow. It is not
+the required sign-in experience. The final app must provide a **Sign in with
+Instagram** OAuth flow, including consent, callback validation, token exchange,
+refresh, sign-out, and reauthorization. Meta requires the Instagram App Secret
+for the token exchanges and explicitly says the long-lived-token exchange must
+run server-side; that secret must not be embedded in this Windows app or stored
+on the user's device. A small confidential token-exchange component needs an
+explicit architecture decision before OAuth can be completed.
 
-- Windows 10 (1809+) or Windows 11, **x64**
-- [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
-  (Evergreen — usually already present on Windows 11)
+The app requires these Instagram Login permissions for the current API
+prototype:
 
-## Install
+- `instagram_business_basic`
+- `instagram_business_manage_messages`
 
-1. Download **`InstaDM-win-x64.zip`** from the
-   [**latest release**](https://github.com/rquader/InstaDM-Windows/releases/latest).
-2. Unzip the folder somewhere convenient (for example
-   `%LOCALAPPDATA%\Programs\InstaDM`).
-3. Run **`InstaDM.exe`**.
-4. **First launch only:** Windows SmartScreen may warn because the build is
-   **unsigned**. Choose **More info** → **Run anyway**.
-5. Log in with your Instagram credentials the first time; the session
-   persists across launches in this app's private WebView profile.
-
-There is no installer and no auto-updater — download a newer release zip when
-you want to update.
-
-### Upgrading from a previous version
-
-Settings and your Instagram login live under `%LOCALAPPDATA%\InstaDM\` and
-are **not** inside the unzipped app folder. Replacing the app does not wipe
-them.
-
-1. Quit InstaDM completely (close the window — there is no tray icon).
-2. Download the new **`InstaDM-win-x64.zip`** from
-   [Releases](https://github.com/rquader/InstaDM-Windows/releases/latest).
-3. Delete or rename your old unzipped app folder (the one that contains
-   `InstaDM.exe`).
-4. Unzip the new zip into the same place (or any new folder).
-5. Run the new **`InstaDM.exe`**.
-
-Do **not** copy files from an old build into a new build folder — always
-replace the whole folder with the fresh zip contents.
+Meta controls app setup, review, permission grants, conversation eligibility,
+rate limits, and messaging-window rules. Merely pasting a token does not bypass
+those requirements.
 
 ## Features
 
-- **DM-only navigation**: layered C# policy + document-start JS guard.
-  Cosmetic CSS hides left-rail Home / Explore / Reels / Notifications links
-  so you aren't tempted toward surfaces the policy blocks — that CSS is not
-  a security layer and will drift when Instagram reshuffles its DOM.
-- **Allowed-surfaces toggle** (opt-in): Follow Requests in Settings (off by
-  default; applies the next time the app starts). Shared Posts navigation
-  remains unavailable in this preview.
-- **Block story rings in DMs** (default on): cosmetic hide of glowing story
-  affordances on DM avatars; `/stories` URLs stay blocked either way.
-- **Immersive fullscreen** (optional): covers the Windows title bar and
-  taskbar while focused (F11 or Settings). Windowed mode cannot remove the
-  OS taskbar.
-- **Appearance**: Sage accent on native chrome. System / Light / Dark for
-  the Windows shell only — Instagram's page keeps its own theme.
-- **Settings**: local-only preferences (`Ctrl+,` on native chrome, or the
-  left nav Settings item); Clear Instagram data and sign out; Reset app
-  settings.
-- **No background process**: closing the window fully quits the app.
+- Native WinUI 3 inbox and conversation layout.
+- Conversation list and local username filtering.
+- Native message timeline with incoming/outgoing alignment.
+- User-triggered text replies.
+- Direct HTTPS requests to Meta's official `graph.instagram.com` API.
+- Access token protected at rest using Windows DPAPI user scope.
+- Settings stored locally under `%LOCALAPPDATA%\InstaDM`.
+- No embedded browser, WebView2 runtime, DOM scraping, analytics, or message
+  backend in this API-only prototype.
 
-### Intentional quirks
+### Current implementation limits
 
-- **Messenger minimize is a no-op** when it would leave the DM surface — the
-  same DM-only intent as the macOS app.
-- **External non-Instagram links** are blocked for now (safer default until a
-  cookie-free browser handoff is wired).
+- Only Professional Instagram accounts are supported by Meta's official API.
+- **Interactive Instagram login is not implemented yet.** The token textbox
+  is developer bootstrap only; a secure OAuth broker is needed so the
+  Instagram App Secret is not shipped in the desktop binary.
+- **Group chats are not supported by Meta's official Instagram Messaging API.**
+  Meta's official API collection describes one customer per conversation.
+  The current API-only prototype therefore does not preserve group chat
+  behavior from the original product.
+- The official API is Professional-account-only (Business or Creator), so it
+  also does not preserve ordinary personal-account coverage.
+- The current inbox implementation focuses on supported one-to-one text
+  conversations and text replies. Rich media/attachment support is not complete.
+- Notifications, multi-account support, and background sync are not part of
+  this initial native migration.
+- Message content and conversation data are fetched for display and retained
+  in memory only; they are not stored as an offline message database.
 
-## Configuration
+## Requirements
 
-Open **Settings** in the left navigation (or press `Ctrl+,` when focus is
-on the native shell — not inside the Instagram web view):
+- Windows 10 version 1809+ or Windows 11, x64 or ARM64.
+- .NET SDK pinned by `global.json`.
+- A Meta developer app configured for Instagram Login.
+- An Instagram Professional (Business or Creator) account with access to the
+  app's required permissions.
 
-- **Appearance**: System / Light / Dark (native chrome).
-- **Notifications**: Off / Taskbar indicator / Generic banner — levels are
-  stored now; WinUI toast/taskbar host wiring is still completing.
-- **Surfaces**: Follow Requests opt-in; block story rings in DMs (default on).
-- **Window**: Immersive fullscreen (optional; also F11).
-- **Data**: clear this app's Instagram profile, or reset app settings.
+## Connect an account
 
-All settings are stored under `%LOCALAPPDATA%\InstaDM\` on your machine and
-never leave it.
+The final sign-in flow is not implemented in this prototype. The required design
+is Meta's Business Login for Instagram: open the authorization page in the
+system browser, validate the OAuth `state` value at the registered callback,
+exchange the authorization code and tokens through a confidential
+server-side component, then hand the resulting user token to the native app
+for DPAPI-protected local storage.
 
-## Caveats
+The current token-entry control exists only for development and testing. Do not
+ship it as the completed account-login experience.
 
-- Instagram's web client is the source of truth. URL redesigns may require
-  updates to the navigation policy, JS guard, or cosmetic CSS.
-- This is a **public release**. The stronger claim that app-owned processes
-  contact only Instagram/Meta endpoints is gated on completing
-  `docs/NETWORK_AUDIT.md` for a Release build; until then, assume Instagram
-  traffic plus whatever the WebView2/Windows platform may initiate without
-  app-supplied account data.
-- For personal use. Do not use with multiple accounts in parallel.
-- Unsigned builds will trip SmartScreen until code signing is added.
+Do not share your token in GitHub issues, pull requests, screenshots, logs,
+terminal output, or chat messages. Disconnect removes the encrypted token.
 
-## Disclaimer
+## Build and test
 
-Not affiliated with Instagram or Meta. The "Instagram" name is used
-descriptively only. "InstaDM" is descriptive of what the app does. Use at
-your own risk. The app may break when Instagram changes its web client;
-users are responsible for compliance with Instagram's Terms of Service.
+Core logic and synthetic API tests:
 
----
-
-## For developers
-
-Everything below is for people who want to build from source or contribute.
-End users should use the
-[Releases](https://github.com/rquader/InstaDM-Windows/releases) download
-described in **Install** above.
-
-### Build from source
-
-Requirements: Windows 10/11 x64 and .NET SDK per `global.json`
-(currently 10.0.3xx).
-
-```bash
+```powershell
 dotnet test tests/InstaDM.Core.Tests/InstaDM.Core.Tests.csproj -c Release
+```
+
+Build the Windows application:
+
+```powershell
 dotnet publish src/InstaDM.App/InstaDM.App.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64
 ```
 
-The Core library and its tests also build on macOS/Linux; the WinUI app
-requires Windows (or the `windows-latest` CI).
+The app is Windows-only; Core and tests can also be built on other .NET
+platforms. CI builds the app on `windows-latest`.
 
-### Continuous integration
+## Privacy and security
 
-- `.github/workflows/windows-ci.yml` — restore, Release build, synthetic
-  tests, guard harness, privacy scan on every push/PR.
-- `.github/workflows/release.yml` — on `v*` tags, publish
-  `InstaDM-win-x64.zip` to a GitHub Release.
+- Access tokens are stored using Windows DPAPI user-scope protection.
+- Tokens are sent only to Meta's official API as an Authorization bearer
+  credential; never in the URL.
+- Message text, usernames, participant identifiers, and API response bodies
+  are not persisted or logged.
+- No analytics, telemetry, third-party message backend, proxy, cloud sync,
+  crash upload, or app-controlled update server.
+- Tests use synthetic responses and never contact Instagram.
 
-### Project map
+See [`docs/PRIVACY_THREAT_MODEL.md`](docs/PRIVACY_THREAT_MODEL.md),
+[`docs/NETWORK_AUDIT.md`](docs/NETWORK_AUDIT.md), and
+[`SECURITY.md`](SECURITY.md).
 
-| Path | Purpose |
-| --- | --- |
-| `src/InstaDM.Core` | Pure policy/state machines — cross-platform, unit-tested |
-| `src/InstaDM.App` | WinUI 3 shell + privacy-hardened WebView2 host |
-| `tests/` | Synthetic tests only (no live Instagram account) |
-| `tools/` | Privacy scanners and handoff sync |
-| `docs/` | Authoritative project record — start with `docs/HANDOFF.md` |
-| `AGENTS.md` | Rules for automated contributors |
+## Disclaimer
 
-Report security/privacy issues per `SECURITY.md` — never paste live account
-data into GitHub.
+Not affiliated with Instagram or Meta. The Instagram name is used
+descriptively. Use the official API in accordance with Meta's terms, developer
+policies, and messaging rules. API access and account eligibility are
+controlled by Meta.

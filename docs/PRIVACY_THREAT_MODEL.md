@@ -1,95 +1,117 @@
 # InstaDM for Windows — Privacy Threat Model
 
-Status: LIVING DOCUMENT — updated at every milestone that changes the data or
-network surface. The release checklist references the gates defined here.
+Status: LIVING DOCUMENT. This model describes the native WinUI + Meta API
+architecture introduced by ADR-010. Earlier WebView-specific ADRs remain as
+historical context and are superseded where they conflict with ADR-010.
 
 ## 1. Assets to protect
 
 | ID | Asset | Sensitivity |
 | --- | --- | --- |
-| A1 | Instagram credentials and 2FA codes | Critical |
-| A2 | Session cookies / auth tokens / CSRF values | Critical |
-| A3 | Message content, previews, media, reactions | Critical |
-| A4 | Contact identity: usernames, sender names, thread titles, avatars | High |
-| A5 | Thread identifiers and DM URLs (may identify contacts) | High |
-| A6 | Browsing/navigation history inside the app | High |
-| A7 | Notification content | High |
-| A8 | Local app settings (theme, poll interval, feature flags) | Low, must stay local |
-| A9 | WebView user-data folder (cookies DB, cache, local storage) | Critical |
-| A10 | Diagnostics/logs produced by the app | Must be sanitized by construction |
+| A1 | Meta access token | Critical |
+| A2 | Instagram message text and attachments | Critical |
+| A3 | Contact usernames and participant identifiers | High |
+| A4 | Instagram account identity | High |
+| A5 | Local app settings | Low |
+| A6 | DPAPI-encrypted access-token blob | Critical |
+| A7 | Diagnostics and error messages | Must be sanitized |
+| A8 | Local app binaries and configuration | Medium |
 
 ## 2. Trust boundaries
 
 ```
-[User] ⇄ [InstaDM native shell (app-owned)] ⇄ [WebView2 runtime processes (app-owned)]
-                                                 ⇅ HTTPS
-                                       [Instagram/Meta first-party services]   ← ONLY permitted egress
+[User]
+  ⇅
+[Native WinUI 3 application]
+  ├── DPAPI user-scope token blob under %LOCALAPPDATA%\InstaDM
+  └── HTTPS Authorization: Bearer <token>
+          ⇅
+   [graph.instagram.com — Meta official Instagram API]
 ```
 
-- **B1 — App process ⇄ network:** the only permitted destinations for app-owned
-  processes are Instagram/Meta endpoints required by the official web client.
-- **B2 — Native code ⇄ web content:** native code may steer navigation and check
-  cookie *existence*; it must never read page content, credentials, or cookie values.
-- **B3 — App ⇄ disk:** all persistence is local and non-roaming
-  (`%LOCALAPPDATA%\InstaDM`). Nothing is written to roaming/cloud-synced locations.
-- **B4 — App ⇄ OS services:** the app must not hand Instagram URLs, cookies, or
-  content to OS services (SmartScreen, search, share targets) beyond what the
-  runtime unavoidably does — and unavoidable runtime egress is a release blocker
-  unless disabled (see §5).
-- **B5 — Development boundary:** development tools (Cursor/models) never receive
-  live account data; only synthetic fixtures and sanitized metadata.
+- **B1 — App ⇄ Meta API:** Instagram data requests go directly to the
+  documented `graph.instagram.com` endpoint over HTTPS.
+- **B2 — Token ⇄ local storage:** plaintext access tokens exist only in app
+  memory while connecting/requesting; at-rest storage uses Windows DPAPI with
+  user scope. Never use roaming settings or sync folders.
+- **B3 — API response ⇄ UI:** messages, usernames, participant IDs, and media
+  metadata are held in memory only to render the selected inbox/conversation.
+  They are not written to application settings, logs, or diagnostics.
+- **B4 — App ⇄ other services:** no app-owned proxy, relay, telemetry provider,
+  analytics service, developer backend, cloud sync, crash upload, or remote
+  logging endpoint is permitted.
+- **B5 — Development/CI:** only synthetic tokens and fake HTTP responses are
+  used. CI has no Instagram credentials or account access.
 
 ## 3. Threats and mitigations
 
 | ID | Threat | Mitigation | Verified by |
 | --- | --- | --- | --- |
-| T1 | App code captures credentials/2FA | No credential UI; no password-field observation; no keystroke hooks; injected JS reads no input values | Code review + JS guard tests + static scan |
-| T2 | Cookie values leak to logs/settings/handoffs | Existence-only cookie API (`ICookieExistenceChecker`); redaction layer; scanner forbids `sessionid`/`Cookie:` value logging | `tools/verify-no-sensitive-logging.ps1` + unit tests |
-| T3 | Message/DOM content exfiltration | Injected JS never reads message DOM, input values, or arbitrary text; web-message protocol is schema-validated and carries only navigation metadata | Harness tests + code review |
-| T4 | Third-party telemetry/analytics SDK added | Zero-analytics policy; dependency allowlist; static scan for known SDKs/endpoints | `tools/privacy-audit.ps1` + dependency review |
-| T5 | WebView2 runtime phones home (diagnostics, SmartScreen, autofill sync) | Environment configured with SmartScreen off, autofill off, password autosave off, no browser sign-in; runtime network audit in Release; **any un-disableable non-Meta egress from app-owned processes blocks release** | `docs/NETWORK_AUDIT.md` runtime audit |
-| T6 | Navigation escape to feed/Explore/Reels/profiles | Canonical native `NavigationPolicy` + document-start guard; popups/frames/downloads policy; adversarial URL tests | `InstaDM.Core.Tests` + SPA harness |
-| T7 | Lookalike/malformed URL bypass (unicode host, encoded slash, `/p` vs `/profile`) | Strict canonicalization, https-only, host allowlist, directory-boundary matching, fail-closed on parse failure | Adversarial unit tests |
-| T8 | Notification leaks content | Generic text only ("N new messages"); parser reads page *title* only; baseline machine prevents stale announcements | Unit tests |
-| T9 | Data persists after "Clear data & sign out" | Supported WebView2 `ClearBrowsingDataAsync` + app-state wipe; documented storage inventory | Manual Windows test + storage inventory |
-| T10 | Background process survives window close | No tray, no service, no startup task; lifetime coordinator stops pollers and disposes WebView; process-tree audit | Lifecycle tests + manual audit |
-| T11 | Secrets/personal paths committed to Git | `.gitignore` before artifacts; ignored `.instadm-local.env`; pre-commit scan; CI scan | `tools/privacy-audit.ps1` (also runs in CI) |
-| T12 | Remote debugging/DevTools exposed in Release | Compile-time gating on build configuration; scanner checks | Release config review + scanner |
-| T13 | CI receives live account data | CI runs synthetic tests only; no secrets configured; no artifact upload of runtime data | Workflow review |
-| T14 | Crash dumps auto-uploaded | WebView2 crash reporting disabled via environment options; no crash SDK; OS-level WER documented as independent OS activity | Runtime audit + docs |
-| T15 | External link handoff leaks referrer/cookies | Default block; optional explicit user-confirmed open in system browser passes bare URL only | Code review + tests |
+| T1 | Access token leaks to disk in plaintext | DPAPI user-scope protected blob; no token in settings JSON | Code review + Windows tests |
+| T2 | Access token leaks through URL/query | Authorization bearer header only; API client constructs fixed host/path | API client tests + static scan |
+| T3 | Message/contact data is exfiltrated | Direct Meta API only; no third-party services; no content logging/persistence | Code review + runtime audit |
+| T4 | User enters Instagram password into app | UI accepts only a Meta-issued access token; no password/2FA fields | UI review |
+| T5 | Unofficial endpoints used to bypass permissions | Only documented Meta endpoints and scopes; no scraping/private APIs | Code review + dependency review |
+| T6 | Token or messages appear in diagnostics | Status messages omit request headers/body; static logging scan | Static scan + review |
+| T7 | Malicious API response causes UI errors/crash | JSON schema validation, bounded requests, safe error handling | Synthetic API tests |
+| T8 | Unauthorized app dependency adds egress | Small allowlisted dependency set; dependency review | CI + release review |
+| T9 | Token remains after disconnect | Disconnect deletes DPAPI blob and disposes client | Windows integration test |
+| T10 | Process retains token after shutdown | Dispose client and clear app references on exit | Code review + process audit |
+| T11 | Real account data enters CI or Git | No credentials in CI; fake handlers; secret/data scan | Workflow review + scanner |
 
-## 4. Non-threats (out of app-process boundary, documented separately)
+## 4. Data minimization and retention
 
-- Independent Windows OS activity (Windows Update, time sync, WER) that the app
-  neither launches nor supplies with app data. Documented in
-  `docs/NETWORK_AUDIT.md`; never used to excuse app-initiated egress.
-- Instagram/Meta's own server-side processing of the user's account — inherent
-  to using Instagram at all.
+- The access token is the only credential persisted by the application. It is
+  stored as a DPAPI user-scope encrypted blob, separate from settings JSON.
+- Message text, usernames, participant identifiers, conversation identifiers,
+  and attachment metadata are not persisted by the application.
+- The current UI fetches data when opening/refreshing a conversation. In-memory
+  objects are discarded when views/app are disposed.
+- No message data is sent to an AI model, analytics provider, diagnostics
+  service, cloud database, or developer-controlled endpoint.
+- Never place account data in tests, screenshots, issue/PR descriptions, logs,
+  crash reports, or handoff files.
 
-## 5. Release-blocking privacy gates
+## 5. Release-blocking security gates
 
-Release is BLOCKED unless all of the following hold (evidence in
-`docs/NETWORK_AUDIT.md` and `docs/RELEASE_CHECKLIST.md`):
+1. **G1:** Runtime Release audit shows application-owned network traffic only
+   to Meta's official Instagram API endpoints required by the feature set.
+2. **G2:** Access token remains DPAPI-protected at rest, is never present in
+   URLs/logs/settings JSON, and is removed on disconnect.
+3. **G3:** Synthetic API tests and privacy scans pass.
+4. **G4:** No telemetry SDK, third-party backend, proxy, or automatic update
+   service is introduced.
+5. **G5:** Process shutdown disposes HTTP clients and clears app-held token
+   references as far as managed runtime semantics permit.
+6. **G6:** No real account data or credentials are present in Git history,
+   test fixtures, CI variables, or release artifacts.
+7. **G7:** Meta app permissions, review state, and messaging policy compliance
+   are documented before public release.
 
-1. **G1:** Runtime network audit of a Release build shows app-owned processes
-   contacting only Instagram/Meta-owned endpoints during normal operation.
-2. **G2:** All configurable WebView2 data-sharing features (SmartScreen,
-   autofill, password autosave, browser sign-in, tracking-prevention exceptions,
-   crash reporting) are disabled or proven inert; any remaining un-disableable
-   non-Meta connection from app-owned processes = no release on this runtime.
-3. **G3:** Static scans pass: no telemetry SDKs, no forbidden endpoints, no
-   sensitive-value logging patterns, no secrets/personal paths staged.
-4. **G4:** DevTools and remote debugging disabled in Release configuration.
-5. **G5:** Storage inventory complete; "Clear Instagram data and sign out"
-   verified to remove the dedicated profile's cookies/cache/site data.
-6. **G6:** Process-tree audit: closing the last window terminates all app-owned
-   processes, timers, and pollers.
-7. **G7:** No real account data, captures, screenshots, or personal paths exist
-   in Git history or release artifacts.
+## 6. Proposed OAuth broker boundary — NOT IMPLEMENTED
 
-## 6. Known open questions
+Meta's Business Login token exchanges require the Instagram App Secret, and
+Meta explicitly requires the long-lived-token exchange to run server-side.
+The App Secret must not be embedded in the desktop binary or stored on the
+client device.
 
-- WebView2's *required* diagnostic data behavior in current stable runtimes must
-  be measured, not assumed (drives G1/G2). See M2 spike and M11 audit tasks.
-- Windows taskbar badge fidelity vs macOS Dock badge (privacy-neutral; UX only).
+A future confidential token-exchange component would receive OAuth
+authorization codes and temporarily handle access tokens. Before implementation
+it requires a documented trust boundary, strict retention limit, single-use
+handoff to the desktop app, TLS, state validation, and a data-deletion policy.
+It must not proxy message requests or store message/contact content. No broker
+is currently implemented or approved.
+
+## 7. Known limitations
+
+- The Meta API supports Professional accounts (Business or Creator), not
+  personal consumer accounts.
+- The official Instagram Messaging API does not support group messaging; the
+  API-only prototype cannot preserve the previous product's group-chat feature.
+- The current setup uses a manually supplied Meta-issued access token; this
+  is developer bootstrap only. Full OAuth sign-in and token refresh are not
+  implemented because a server-side App Secret boundary must first be designed.
+- Text messages are the first supported UI feature; rich media and attachment
+  sending/display need separate API and UX work.
+- Runtime network audit and Windows DPAPI integration tests still require a
+  Windows environment. Do not claim those gates passed until measured.

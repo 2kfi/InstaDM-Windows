@@ -1,72 +1,66 @@
 # InstaDM for Windows — Network Audit
 
-Status: METHOD DEFINED — no audit executed yet. Findings are appended in M11.
-The privacy claim "only Instagram traffic" is NOT made until this audit proves
-it for the released runtime and configuration.
+Status: METHOD DEFINED — native API runtime audit not executed yet.
 
-## Method (repeatable, privacy-safe)
+The native application replaces the embedded web client with direct HTTPS
+requests to Meta's official Instagram API. This document defines the expected
+network boundary; it does not claim runtime verification has completed.
 
-1. Clean dedicated WebView2 profile and clean app data directory.
-2. Release build with final runtime settings.
-3. Observe process tree and outbound **destination metadata only** using local
-   Windows tooling (e.g. `Get-NetTCPConnection` correlated to PIDs, Packet
-   Monitor / ETW for destination hosts). Never record payloads, cookies,
-   headers, full private URLs, or message content.
-4. Exercise the local synthetic harness first; then a manually controlled
-   Instagram session only if the user is present and consents.
-5. Record destination hostnames/categories, process names, purpose,
-   coarse timestamps.
-6. Categorize every destination (lists below). Investigate anything unexpected
-   before continuing.
-7. Confirm no developer-controlled endpoint and no third-party SDK traffic.
-8. Confirm close-window ends app-owned connections and timers.
-9. Delete captures/traces after extracting sanitized findings; never commit them.
+## Expected app-owned traffic
 
-## Destination categories (findings appended here in M11)
+- **Allowed:** HTTPS API requests to `graph.instagram.com` for profile,
+  conversation, and message operations supported by the current feature set.
+- **Not allowed:** Instagram website pages, WebView2/Edge runtime traffic,
+  Facebook Graph API traffic not required by Instagram Login, third-party API
+  providers, app-controlled backends, proxy/relay hosts, telemetry, analytics,
+  remote logging, cloud sync, or automatic updates.
 
-### A. Top-level navigable Instagram surfaces
-(none recorded yet)
+Access tokens must be sent only in the Authorization bearer header and never
+as query parameters.
 
-### B. Instagram/Meta subresource/API/media domains required by the official web client
-(none recorded yet — expected: `*.instagram.com`, `*.cdninstagram.com`,
-`*.fbcdn.net`, `*.facebook.com` auth-platform endpoints; verify empirically)
+## Repeatable method
 
-### C. Web-runtime connections NOT owned by Instagram/Meta — RELEASE BLOCKERS unless eliminated
-(none recorded yet — candidates to hunt for: WebView2/Edge diagnostics,
-SmartScreen reputation, component update, crash upload, autofill/sync)
+1. Start with a clean Windows test environment and a Release build.
+2. Use a dedicated Meta test app and eligible test Professional account only
+   with explicit user consent. Never capture payloads or credentials.
+3. Observe process tree and outbound destination metadata only (process,
+   hostname, port, coarse timestamp). Do not record message text, usernames,
+   tokens, headers, full URLs, or response bodies.
+4. Exercise profile validation, inbox refresh, conversation selection, and a
+   user-initiated text reply.
+5. Confirm all app-originated API traffic reaches the approved Meta hostname
+   over HTTPS and no third-party destination is contacted.
+6. Confirm disconnect removes the local encrypted token and shutdown ends
+   app-owned requests.
+7. Delete raw traces after extracting sanitized destination findings.
 
-### D. Independent Windows/OS activity (not initiated or fed by the app)
-(none recorded yet)
+## Findings
 
-### E. Localhost connections used only by synthetic tests
-(none recorded yet)
+### A. Meta Instagram API endpoints
 
-### F. Unexpected / release-blocking destinations
-(none recorded yet)
+None recorded yet — expected: `graph.instagram.com`. Validate against the
+actual API version and permissions used by the release build.
 
-## Runtime configuration under audit
+### B. Non-Meta app-owned destinations
 
-Planned configuration (ADR-006; implemented in M6, verified in M11):
+None recorded yet. Any unexpected destination is a release blocker until
+explained and removed or explicitly reviewed.
 
-- Environment: `CreateWithOptionsAsync`, dedicated user-data folder
-  `%LOCALAPPDATA%\InstaDM\WebView2`.
-- `AdditionalBrowserArguments`: `--disable-features=msSmartScreenProtection`
-  plus candidates `--disable-domain-reliability`,
-  `--disable-background-networking`, `--disable-component-update`
-  (final set fixed empirically here).
-- `IsCustomCrashReportingEnabled = true` (no crash upload to Microsoft).
-- `AreBrowserExtensionsEnabled = false`,
-  `AllowSingleSignOnUsingOSPrimaryAccount = false`.
-- Settings before first navigation: `IsReputationCheckingRequired = false`,
-  `IsPasswordAutosaveEnabled = false`, `IsGeneralAutofillEnabled = false`,
-  `AreDevToolsEnabled` = Debug only.
-- Known open question to measure: WebView2 "required diagnostic data"
-  behavior (Microsoft documents it as following Windows diagnostic settings).
-  If app-owned WebView2 processes emit Microsoft-bound telemetry that cannot
-  be eliminated, release on this runtime is blocked (gates G1/G2).
+### C. Independent OS activity
+
+Windows OS activity is not considered app-owned traffic only when the app did
+not launch it and did not provide it with account data. Do not use OS activity
+to excuse a connection initiated by the application.
+
+## Current request configuration
+
+- API host: `https://graph.instagram.com/`
+- Graph API version: `v27.0`
+- Authentication: Authorization bearer header.
+- Token storage: DPAPI user scope, local app-data directory.
+- No browser runtime or embedded website is used.
 
 ## Limitations
 
-- Static scanning cannot prove runtime behavior; only this audit can.
-- The audit is a snapshot; re-run after any WebView2 runtime major update and
-  before every release (see `docs/RELEASE_CHECKLIST.md`).
+Static scans and synthetic HttpClient tests cannot prove runtime network
+behavior. Complete the Windows Release audit before publishing a release.

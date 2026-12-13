@@ -15,72 +15,56 @@ public sealed class LocalSettingsStoreTests
     [TestMethod]
     public void Load_MissingFile_ReturnsDefaults()
     {
-        var dir = TempDir();
-        var store = new LocalSettingsStore(dir);
+        var store = new LocalSettingsStore(TempDir());
         var settings = store.Load();
+
         Assert.AreEqual(AppearancePreference.System, settings.Appearance);
-        Assert.AreEqual(NotificationLevel.Standard, settings.NotificationLevel);
-        Assert.AreEqual(30, settings.PollIntervalSeconds);
-        Assert.IsFalse(settings.FollowRequestsEnabled);
-        Assert.IsFalse(settings.OpenLinksInExternalBrowser);
-        Assert.IsTrue(settings.BlockStoriesInDm);
         Assert.IsFalse(settings.ImmersiveChrome);
     }
 
     [TestMethod]
     public void Save_ThenLoad_RoundTrips()
     {
-        var dir = TempDir();
-        var store = new LocalSettingsStore(dir);
-        var settings = new AppSettings
+        var store = new LocalSettingsStore(TempDir());
+        store.Save(new AppSettings
         {
             Appearance = AppearancePreference.Dark,
-            NotificationLevel = NotificationLevel.Badge,
-            PollIntervalSeconds = 120,
-            FollowRequestsEnabled = true,
-            OpenLinksInExternalBrowser = false,
-            BlockStoriesInDm = false,
             ImmersiveChrome = true,
-        };
-        store.Save(settings);
+        });
 
         var loaded = store.Load();
         Assert.AreEqual(AppearancePreference.Dark, loaded.Appearance);
-        Assert.AreEqual(NotificationLevel.Badge, loaded.NotificationLevel);
-        Assert.AreEqual(120, loaded.PollIntervalSeconds);
-        Assert.IsTrue(loaded.FollowRequestsEnabled);
-        Assert.IsFalse(loaded.OpenLinksInExternalBrowser);
-        Assert.IsFalse(loaded.BlockStoriesInDm);
         Assert.IsTrue(loaded.ImmersiveChrome);
     }
 
     [TestMethod]
-    public void Normalize_ClampsInvalidPollInterval()
+    public void Normalize_ClampsUnknownAppearance()
     {
-        var settings = new AppSettings { PollIntervalSeconds = 99 };
+        var settings = new AppSettings { Appearance = (AppearancePreference)999 };
         settings.Normalize();
-        Assert.AreEqual(AppSettings.DefaultPollIntervalSeconds, settings.PollIntervalSeconds);
+        Assert.AreEqual(AppearancePreference.System, settings.Appearance);
     }
 
     [TestMethod]
     public void ResetToDefaults_RemovesFile()
     {
-        var dir = TempDir();
-        var store = new LocalSettingsStore(dir);
+        var store = new LocalSettingsStore(TempDir());
         store.Save(new AppSettings { Appearance = AppearancePreference.Light });
         Assert.IsTrue(File.Exists(store.FilePath));
+
         store.ResetToDefaults();
+
         Assert.IsFalse(File.Exists(store.FilePath));
         Assert.AreEqual(AppearancePreference.System, store.Load().Appearance);
     }
 
     [TestMethod]
-    public void File_ContainsNoSecretFieldNames()
+    public void File_ContainsNoSecretOrAccountDataFieldNames()
     {
-        var dir = TempDir();
-        var store = new LocalSettingsStore(dir);
+        var store = new LocalSettingsStore(TempDir());
         store.Save(new AppSettings());
         var json = File.ReadAllText(store.FilePath).ToLowerInvariant();
+
         foreach (var banned in new[] { "sessionid", "cookie", "password", "token", "csrf", "message", "username" })
         {
             Assert.IsFalse(json.Contains(banned), banned);
@@ -100,7 +84,7 @@ public sealed class AppLifecycleCoordinatorTests
     [TestMethod]
     public void Shutdown_DisposesOwnedResources_Idempotent()
     {
-        var life = new Lifecycle.AppLifecycleCoordinator();
+        var life = new InstaDM.Core.Lifecycle.AppLifecycleCoordinator();
         var a = new Flag();
         var b = new Flag();
         life.Own(a);
@@ -115,7 +99,7 @@ public sealed class AppLifecycleCoordinatorTests
     [TestMethod]
     public void Own_AfterShutdown_DisposesImmediately()
     {
-        var life = new Lifecycle.AppLifecycleCoordinator();
+        var life = new InstaDM.Core.Lifecycle.AppLifecycleCoordinator();
         life.Shutdown();
         var flag = new Flag();
         life.Own(flag);

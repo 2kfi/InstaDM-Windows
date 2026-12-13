@@ -8,28 +8,60 @@ public sealed partial class SettingsView : UserControl
 {
     private AppSettings _settings = new();
     private bool _suppress;
+    private bool _isConnected;
 
     public event EventHandler? SettingsChanged;
-    public event EventHandler? ClearInstagramDataRequested;
     public event EventHandler? ResetSettingsRequested;
+    public event Action<string>? ConnectRequested;
+    public event EventHandler? DisconnectRequested;
 
     public SettingsView()
     {
         InitializeComponent();
     }
 
-    public void Bind(AppSettings settings)
+    public void Bind(AppSettings settings, string? accountStatus)
     {
         _suppress = true;
         _settings = settings;
         SelectTag(appearanceBox, settings.Appearance.ToString());
-        SelectTag(notificationBox, settings.NotificationLevel.ToString());
-        SelectTag(pollIntervalBox, settings.PollIntervalSeconds.ToString());
-        followRequestsToggle.IsOn = settings.FollowRequestsEnabled;
-        blockStoriesToggle.IsOn = settings.BlockStoriesInDm;
         immersiveToggle.IsOn = settings.ImmersiveChrome;
-        externalLinksToggle.IsOn = settings.OpenLinksInExternalBrowser;
+        _isConnected = !string.IsNullOrWhiteSpace(accountStatus);
+        SetAccountStatus(accountStatus);
+        DisconnectButton.IsEnabled = _isConnected;
         _suppress = false;
+    }
+
+    public void SetAccountStatus(string? accountStatus)
+    {
+        if (string.IsNullOrWhiteSpace(accountStatus))
+        {
+            AccountStatusBar.IsOpen = false;
+            return;
+        }
+
+        AccountStatusBar.Severity = InfoBarSeverity.Success;
+        AccountStatusBar.Title = "Connected";
+        AccountStatusBar.Message = accountStatus;
+        AccountStatusBar.IsOpen = true;
+        _isConnected = true;
+        DisconnectButton.IsEnabled = true;
+    }
+
+    public void SetConnectionError(string message)
+    {
+        _isConnected = false;
+        AccountStatusBar.Severity = InfoBarSeverity.Error;
+        AccountStatusBar.Title = "Could not connect";
+        AccountStatusBar.Message = message;
+        AccountStatusBar.IsOpen = true;
+        DisconnectButton.IsEnabled = false;
+    }
+
+    public void SetConnecting(bool connecting)
+    {
+        ConnectButton.IsEnabled = !connecting;
+        DisconnectButton.IsEnabled = !connecting && _isConnected;
     }
 
     private static void SelectTag(ComboBox box, string tag)
@@ -58,56 +90,6 @@ public sealed partial class SettingsView : UserControl
         }
     }
 
-    private void OnNotificationChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppress || notificationBox.SelectedItem is not ComboBoxItem item)
-        {
-            return;
-        }
-
-        if (Enum.TryParse<NotificationLevel>(item.Tag as string, out var value))
-        {
-            _settings.NotificationLevel = value;
-            SettingsChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private void OnPollIntervalChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppress || pollIntervalBox.SelectedItem is not ComboBoxItem item)
-        {
-            return;
-        }
-
-        if (int.TryParse(item.Tag as string, out var seconds))
-        {
-            _settings.PollIntervalSeconds = seconds;
-            SettingsChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private void OnFollowRequestsToggled(object sender, RoutedEventArgs e)
-    {
-        if (_suppress)
-        {
-            return;
-        }
-
-        _settings.FollowRequestsEnabled = followRequestsToggle.IsOn;
-        SettingsChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void OnBlockStoriesToggled(object sender, RoutedEventArgs e)
-    {
-        if (_suppress)
-        {
-            return;
-        }
-
-        _settings.BlockStoriesInDm = blockStoriesToggle.IsOn;
-        SettingsChanged?.Invoke(this, EventArgs.Empty);
-    }
-
     private void OnImmersiveToggled(object sender, RoutedEventArgs e)
     {
         if (_suppress)
@@ -119,32 +101,31 @@ public sealed partial class SettingsView : UserControl
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnExternalLinksToggled(object sender, RoutedEventArgs e)
+    private void OnConnectClicked(object sender, RoutedEventArgs e)
     {
-        if (_suppress)
+        var token = AccessTokenBox.Password.Trim();
+        AccessTokenBox.Password = string.Empty;
+        if (string.IsNullOrWhiteSpace(token))
         {
+            AccountStatusBar.Severity = InfoBarSeverity.Warning;
+            AccountStatusBar.Title = "Access token required";
+            AccountStatusBar.Message = "Paste a Meta-issued Instagram access token.";
+            AccountStatusBar.IsOpen = true;
             return;
         }
 
-        _settings.OpenLinksInExternalBrowser = externalLinksToggle.IsOn;
-        SettingsChanged?.Invoke(this, EventArgs.Empty);
+        AccountStatusBar.IsOpen = false;
+        _isConnected = false;
+        DisconnectButton.IsEnabled = false;
+        ConnectRequested?.Invoke(token);
     }
 
-    private async void OnClearInstagramData(object sender, RoutedEventArgs e)
+    private void OnDisconnectClicked(object sender, RoutedEventArgs e)
     {
-        var dialog = new ContentDialog
-        {
-            Title = "Clear Instagram data?",
-            Content = "This signs you out of Instagram inside InstaDM and deletes this app's private browser cookies and cache. Other browsers are not affected.",
-            PrimaryButtonText = "Clear and sign out",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close,
-            XamlRoot = XamlRoot,
-        };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
-        {
-            ClearInstagramDataRequested?.Invoke(this, EventArgs.Empty);
-        }
+        _isConnected = false;
+        AccountStatusBar.IsOpen = false;
+        DisconnectButton.IsEnabled = false;
+        DisconnectRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private async void OnResetSettings(object sender, RoutedEventArgs e)
@@ -152,12 +133,13 @@ public sealed partial class SettingsView : UserControl
         var dialog = new ContentDialog
         {
             Title = "Reset app settings?",
-            Content = "Restores appearance, notifications, and feature toggles to defaults. Does not clear your Instagram session.",
+            Content = "Restores appearance and window preferences. Your Instagram connection is not changed.",
             PrimaryButtonText = "Reset",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
         };
+
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
             ResetSettingsRequested?.Invoke(this, EventArgs.Empty);

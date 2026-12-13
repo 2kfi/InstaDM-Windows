@@ -1,3 +1,7 @@
+# Current architecture note (2026-12-13)
+
+The milestones below document the original WebView-based implementation and are retained as historical engineering context. The user has since approved a native architecture transition (ADR-010): WinUI 3 UI + Meta's documented Instagram Messaging API with Instagram Login; WebView2, DOM guard, and website navigation policy are removed. Current native migration scope and remaining work are recorded in the new milestone at the end of this file. Do not treat old WebView milestones as current runtime requirements.
+
 # InstaDM for Windows — Implementation Plan
 
 Status legend: `NOT STARTED` | `IN PROGRESS` | `BLOCKED` | `DONE`
@@ -251,3 +255,50 @@ Commit: `release: prepare private Windows preview build` — FALLBACK-SAFE: part
   invalid — remote/CI work blocked until user refreshes (`gh auth refresh`).
 - Interactive WebView2/packaging/notification testing requires a real Windows
   machine; recorded honestly in `docs/TEST_MATRIX.md`.
+
+
+---
+
+## M13 — Native Instagram API client and inbox migration — IN PROGRESS
+
+| Task | Description | Status |
+| --- | --- | --- |
+| M13.1 | Select supported Meta API boundary and document Professional-account limitation | DONE |
+| M13.2 | Implement typed Core API client for profile, conversations, messages, and text send | IN PROGRESS — initial implementation added; validate with CI and current Meta docs |
+| M13.3 | Replace WebView2 host with native WinUI inbox/conversation views | IN PROGRESS — implementation added; Windows XAML build not yet run |
+| M13.4 | Add DPAPI user-scope token storage; keep token outside settings JSON | IN PROGRESS — implementation added; Windows test required |
+| M13.5 | Remove WebView-only controls, policy, scripts, and tests | IN PROGRESS — removal is part of this PR |
+| M13.6 | Add synthetic HTTP tests and enforce fixed Meta host/token handling | IN PROGRESS |
+| M13.7 | Implement OAuth redirect and token refresh lifecycle | NOT STARTED |
+| M13.8 | Rich-media attachments, notifications, accessibility, and multi-account UX | NOT STARTED |
+| M13.9 | Windows runtime/network audit and Meta app review before release | NOT STARTED |
+
+**Acceptance gates:** Core synthetic tests and privacy scan pass; Windows CI compiles
+WinUI XAML; token is DPAPI-protected and absent from URLs/logs/settings JSON;
+message/contact content is never persisted or logged; runtime traffic is verified
+against the allowed Meta host; the README explains Business/Creator-only support.
+
+The native migration is not release-complete until the OAuth/token lifecycle,
+Windows validation, runtime network audit, and Meta app configuration/review are
+finished. The current branch is a first native foundation, not a finished release.
+
+
+---
+
+## M14 — Restore complete DM product requirements — BLOCKED
+
+| Task | Description | Status |
+| --- | --- | --- |
+| M14.1 | Replace pasted-token bootstrap with official Business Login OAuth | BLOCKED — App Secret must remain server-side |
+| M14.2 | Design confidential token exchange and one-time desktop handoff | NOT STARTED — requires explicit approval |
+| M14.3 | Implement token refresh/revocation/reauthorization lifecycle | NOT STARTED |
+| M14.4 | Preserve group conversations | BLOCKED — official Instagram Messaging API does not support group messaging |
+| M14.5 | Preserve ordinary personal-account coverage | BLOCKED — official Instagram API is Professional-account-only |
+| M14.6 | Choose hybrid official-web fallback or accept reduced functionality | NEEDS PRODUCT DECISION |
+| M14.7 | Reconcile native UI and performance targets with the selected feature path | NOT STARTED |
+
+**Release/merge gate:** the current API-only prototype does not meet the
+previous product's login, group-chat, or personal-account requirements. Keep
+PR #1 draft until the user approves an architecture that addresses these
+constraints. Do not use private endpoints, DOM scraping, or reverse-engineered
+API workarounds.

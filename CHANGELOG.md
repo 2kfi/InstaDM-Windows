@@ -5,6 +5,20 @@ All notable changes to this project are documented here. Dates use
 
 ## [Unreleased]
 
+### Added
+
+- Native WinUI inbox and conversation view backed by Meta's official Instagram Messaging API with Instagram Login.
+- DPAPI-protected local access-token storage and synthetic API client tests.
+
+### Changed
+
+- Replaced the embedded WebView2 Instagram website with direct Meta API integration.
+- The native client supports eligible Professional (Business or Creator) accounts; personal consumer accounts are not supported by Meta's official messaging API.
+
+### Removed
+
+- WebView2 hosting, website navigation containment, DOM guard scripts, cosmetic web CSS, and WebView session-cookie logic.
+
 ## [1.1.2] - 2026-08-04
 
 ### Fixed

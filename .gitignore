@@ -105,3 +105,7 @@ Desktop.ini
 # --- Local dotnet install (host tooling, not project source) ---
 .dotnet/
 .dotnet-tools/
+
+# Local DPAPI-protected Meta API tokens (never commit account secrets)
+*.dpapi
+*.dpapi.tmp

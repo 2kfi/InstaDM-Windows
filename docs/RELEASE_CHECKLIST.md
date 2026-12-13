@@ -1,49 +1,48 @@
 # InstaDM for Windows — Release Checklist
 
-A release may not ship unless every item is checked with evidence. Privacy
-blockers mean **no release**, never a softened claim.
+A release must not ship until each item has recorded evidence. A green static
+scan does not replace Windows runtime validation or Meta permission review.
 
 ## Build and test
 
-- [ ] Fresh clone builds from documented steps (Debug and Release).
-- [ ] All automated tests pass (`InstaDM.Core.Tests`, harness tests) with
-      synthetic fixtures only.
-- [ ] Windows CI green on the release commit.
-- [ ] Windows-environment tests executed on a real Windows machine/VM and
-      recorded in `docs/TEST_MATRIX.md` (no `NOT RUN` items in required rows).
+- [ ] Fresh clone restores and builds Core, tests, and WinUI app.
+- [ ] All synthetic Core API/client/settings tests pass.
+- [ ] WinUI app builds on Windows x64 and ARM64 targets where supported.
+- [ ] Windows UI smoke test covers inbox, conversation, settings, and shutdown.
+- [ ] No real account data or credentials are used in CI.
 
-## Privacy gates (from `docs/PRIVACY_THREAT_MODEL.md` §5)
+## Meta API readiness
 
-- [ ] G1: Runtime network audit (Release) — app-owned processes contact only
-      Instagram/Meta endpoints. Evidence in `docs/NETWORK_AUDIT.md`.
-- [ ] G2: All WebView2 data-sharing features disabled/proven inert; no
-      un-disableable non-Meta egress remains.
-- [ ] G3: Static privacy scans pass (`tools/privacy-audit.ps1`,
-      `verify-no-forbidden-endpoints.ps1`, `verify-no-sensitive-logging.ps1`).
-- [ ] G4: Release config disables DevTools and remote debugging.
-- [ ] G5: Storage inventory current; clear-data verified on Windows.
-- [ ] G6: Process-tree audit — closing last window ends all app-owned work.
-- [ ] G7: No secrets, account data, captures, screenshots, personal paths in
-      Git history or artifacts (history scan run).
+- [ ] Meta developer app configured for Instagram Login.
+- [ ] Required permissions enabled and any Meta app-review requirements met.
+- [ ] Group-chat requirement is either supported through an approved path or
+      explicitly addressed by a consciously approved product decision.
+- [ ] Ordinary personal-account coverage is either supported through an
+      approved path or the product regression is explicitly accepted.
+- [ ] Supported account type clearly documented: Professional (Business or
+      Creator) only; personal accounts are not supported.
+- [ ] Token lifecycle, expiration, revocation, and reauthorization behavior
+      tested and documented.
+- [ ] Messaging rules, recipient eligibility, and conversation-window policy
+      compliance reviewed.
+- [ ] Rich media and unsupported features accurately labeled.
 
-## Product
+## Privacy and security
 
-- [ ] DM-only containment verified against manual acceptance matrix.
-- [ ] Conversation pagination/scroll unaffected by containment.
-- [ ] Notifications generic, baseline-safe, stop on exit.
-- [ ] Closing last window terminates the process tree; no tray/startup/service.
-- [ ] Settings local and non-roaming; documented in storage inventory.
+- [ ] Access token stored with DPAPI user scope; never in plaintext at rest.
+- [ ] Token never appears in URLs, settings JSON, logs, CI, or Git history.
+- [ ] Disconnect deletes the encrypted token and releases the client.
+- [ ] Message/contact data is not persisted or logged.
+- [ ] Static privacy scan and dependency review pass.
+- [ ] Windows Release runtime network audit shows only approved Meta API
+      destinations.
+- [ ] No proxy, third-party backend, analytics, telemetry, cloud sync, crash
+      upload, or automatic update service exists.
+- [ ] Process shutdown releases app-owned HTTP resources.
 
 ## Distribution
 
-- [ ] Signing requirements documented; no keys in repo.
-- [ ] No auto-updater or remote update service present.
-- [ ] Release notes accurate about privacy (claims match audit evidence).
-- [ ] Repository visibility is intentional (public or private per maintainer).
-- [ ] Unsigned SmartScreen / first-launch steps documented in README.
-
-## Continuity
-
-- [ ] `docs/HANDOFF.md` and `Windows App/HANDOFF.md` synchronized and final.
-- [ ] `Windows App/Implementation Progress.md` reflects final milestone state.
-- [ ] Known limitations documented.
+- [ ] README and release notes describe the Professional account limitation.
+- [ ] Manual-token onboarding and token expiry limitations are clear.
+- [ ] App signing and Windows distribution requirements documented.
+- [ ] Repository visibility and release permissions reviewed.
