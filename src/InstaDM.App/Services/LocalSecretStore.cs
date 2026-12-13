@@ -108,9 +108,12 @@ public sealed class LocalSecretStore
 
     public void Clear()
     {
-        if (File.Exists(_filePath))
+        foreach (var path in new[] { _filePath, _filePath + ".tmp" })
         {
-            File.Delete(_filePath);
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
     }
 
